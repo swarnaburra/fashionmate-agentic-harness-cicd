@@ -80,10 +80,13 @@ Legend: **Have** = exists and is evidenced; **Partial** = exists but needs work;
 | Containerized harness with filesystem, network and credential boundaries | Have | `Dockerfile`; per-role containers via `scripts/run-agent.*` (read-only workspace for reviewer, tester, project manager); `agent-internal` network with no internet route; verified in `eval/enforcement-verification.md`. |
 | PRD, rubric, baseline, iteration log | Have | See section 3: current PRD, rubric and logs, plus the Module 1 baseline in `docs/capstone/module-1-baseline/`. |
 | Versioned agent definitions | Have | `.claude/agents/*.md` (6 roles, `version:` in front matter, for example project manager 1.1.0). |
-| At least two versioned skills | Partial | 7 skills in `skills/`, but none carries a `version:` field. Add versions to at least `run-tests` and `draft-pr-description`. |
+| At least two versioned skills | Have | `skills/run-tests/SKILL.md` and `skills/draft-pr-description/SKILL.md` at `version: 1.1.0` with changelogs (2026-12-03); scopes enforced by `eval/test_policy.py`. |
 | Persistent memory layout | Have | `.memory/knowledge/` (handoff templates), `.memory/reference/` (corpus), storage MCP server. |
-| Memory architecture notes | Gap | No document explains the layout and the memory versus context versus prompt decisions. |
-| Reflection log entries that led to concrete updates | Gap | No reflection log in this repository. Calibration and iteration entries exist and can be referenced, but a reflection log is required by name. |
+| Memory architecture notes | Have | `docs/memory-architecture.md`: four layers (prompt, context, persistent memory, reference), the decision rule, safeguards with evidence, known gaps. |
+| Reflection log entries that led to concrete updates | Have | `docs/reflection-log.md`: 15 entries, each linked to its original record; 13 applied, 2 open (review loop rule, reviewer brief). |
+| Vector retrieval MCP server in this repository | **Gap (found 2026-12-03)** | The report was produced with the Module 3 server `mcp/retrieval/server.py` (MiniLM, 0.65 floor); this repository only has a lexical sample. Bring the Module 3 server and ground-truth runner here and re-run the report. |
+| Storage MCP server enforces the entry schema and classification | **Gap (found 2026-12-03)** | `mcp-servers/storage/server.py` is key/value only; the full schema lives in the orchestrator's simulated store. |
+| Human approvals logged | **Gap (found 2026-12-03)** | Checkpoints are enforced by instructions but not written to a log; record format defined in `docs/audit-log-template.md`, section 6. |
 | Orchestration diagram | Have | `docs/orchestration-diagram.md`, `docs/orchestration-diagram-ascii.md`. |
 | Routing-and-tool-grant map | Have | `docs/routing-and-tool-grant-map.md` and `.json`. |
 | MCP configuration and schema definitions | Have | `mcp-servers/storage/` and `mcp-servers/retrieval/` (allow-list, schema, server), `mcp/coursetools_server.py`, `schemas/handoff.json`. |
@@ -93,7 +96,7 @@ Legend: **Have** = exists and is evidenced; **Partial** = exists but needs work;
 | Governance policy and role-to-tool matrix | Have | `docs/governance-policy.md` (grant and denial rows per role, data classification ceilings, autonomy and human checkpoints). |
 | Enforcement in code | Have | MCP allow-lists, container mounts, `eval/test_policy.py` (40 tests), CI required checks. |
 | CI/CD guardrails | Have | `.github/workflows/ci.yml` (7 jobs, 4 required checks, pipeline integrity check with 12 checks), `docs/ci-step-design.md`. |
-| Audit log template | Partial | Audit logs exist (`logs/*-audit-log.jsonl`, CI audit trail). No template document defining the fields. |
+| Audit log template | Have | `docs/audit-log-template.md`: fields and event vocabulary for MCP audit, run audit, transcript run controls, review audit and CI audit trail, taken from the code; gaps listed in its section 6. |
 | Failure-mode playbook | Partial | `docs/near-miss-risks.md` states the risks; no playbook saying what to do when each happens. Becomes part of the runbook. |
 | Agent / deterministic / human decision matrix | Have | `docs/step-classification.md` (15 steps, review dates, cadence). |
 | Deterministic conversion with before and after evidence | Have | Citation list assembly: `scripts/assemble_citations.py`, ADR-003 (Accepted), measurements in `docs/calibration-log.md`. |
@@ -104,7 +107,7 @@ Legend: **Have** = exists and is evidenced; **Partial** = exists but needs work;
 | ADRs: rubric design, memory layout, MCP boundaries, subagent scoping and routing, governance policy | Gap | Only conversion ADRs exist (ADR-001 to ADR-004). |
 | Architecture write-up, impact report, one-pager, runbook, ADR package, rubric self-check, sanitization note | Gap | Written last, from the evidence above. |
 | Walkthrough video and slide deck | Gap | Recorded after the run path is final. |
-| Sanitization | Partial | Secrets are in GitHub secrets and never committed; `logs/` is untracked. Needs a full scan of committed transcripts and logs before submission. |
+| Sanitization | Partial | Secrets are in GitHub secrets and never committed; `logs/` is in `.gitignore` since 2026-12-03. Needs a full scan of committed transcripts and logs before submission. |
 
 ## 6. Rules carried forward from earlier reviews
 
@@ -129,7 +132,8 @@ Owner of every item below: swarna. Each gap in section 5 maps to one of these st
 | 1 | This scope and inventory | none | Drafted 2026-12-02 |
 | 2 | Fix token accounting in `eval/orchestrator.py`; add timeouts, retries with backoff, per-run token and time budgets, max-iteration guard | 1 | Done 2026-12-02 in code and unit tests (`eval/run_controls.py`, `eval/test_run_controls.py`); live cost measured in step 6 |
 | 3 | Locate Module 1 baseline numbers | 1 | Done 2026-12-02 (`docs/capstone/module-1-baseline/`) |
-| 4 | Add skill versions, memory architecture notes, reflection log, audit log template | 1 | To do |
+| 4 | Add skill versions, memory architecture notes, reflection log, audit log template | 1 | Done 2026-12-03 |
+| 4b | Bring the Module 3 vector retrieval and storage MCP servers into this repository; log human approvals | 4 | To do (found while writing step 4) |
 | 5 | Fix HO-07 (harness project-manager definition versus agent file) so the five-role path runs; restore a working holdout runner (`eval/run_holdout.py`) | 2 | To do |
 | 6 | Full end-to-end run and holdout run with costs recorded | 2, 5 | To do |
 | 7 | Tool-evolution drill, using the evaluation harness to catch regressions | 6 | To do |
