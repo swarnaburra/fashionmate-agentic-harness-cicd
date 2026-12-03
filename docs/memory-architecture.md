@@ -36,7 +36,7 @@ This harness keeps four kinds of information apart. Each lives in a different pl
 
 ## 4. Known gaps (recorded, not hidden)
 
-1. ~~Vector retrieval server not in this repository.~~ **Closed 2026-12-03 (step 4b).** The Module 3 vector server (MiniLM, sqlite-vec, 0.65 floor, keyword fallback) now lives in `mcp-servers/retrieval/server.py` with this repo's role ceilings; a caller can no longer raise its own ceiling. Its ground truth runs here with `mcp-servers/retrieval/run_ground_truth.py`; the report must be re-run in this repository before the capstone write-up (needs the model download, no API credit).
+1. ~~Vector retrieval server not in this repository.~~ **Closed 2026-12-03 (step 4b).** The Module 3 vector server (MiniLM, sqlite-vec, 0.65 floor, keyword fallback) now lives in `mcp-servers/retrieval/server.py` with this repo's role ceilings; a caller can no longer raise its own ceiling. Its ground truth was re-run here on 2026-12-03 with `mcp-servers/retrieval/run_ground_truth.py`: 7/8 with paragraph chunking, identical to Module 3 score for score (`docs/retrieval-quality-report.md`, evidence in `.eval-artifacts/retrieval/`).
 2. ~~Storage MCP server is key/value only.~~ **Closed 2026-12-03 (step 4b).** `mcp-servers/storage/server.py` is the Module 3 SQLite store with the entry schema and classification enforced at the MCP boundary, plus this repo's role allow-list. Red-team commands in `eval/red-team-results.md` used the earlier key/value arguments (`key=`, `value=`); the allow-list decisions they test are unchanged, and `eval/test_mcp_storage.py` repeats Prompts 2 and 5 against the new server.
 3. **Earlier store kept for history.** `.memory/storage.db` and `.memory/storage-audit.log` date from Module 2 and are not used by the current servers.
 

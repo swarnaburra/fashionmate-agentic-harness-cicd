@@ -1,0 +1,179 @@
+{
+  "passed": 7,
+  "total": 8,
+  "pass_rate": 0.875,
+  "floor": 0.8,
+  "threshold": 0.65,
+  "cases": [
+    {
+      "id": "Q1",
+      "kind": "precision",
+      "pass": true,
+      "hits": [
+        {
+          "source_document": "decision-csv-format.md",
+          "chunk_index": 0,
+          "retrieval_method": "vector",
+          "similarity_score": 0.759,
+          "classification": "internal"
+        }
+      ]
+    },
+    {
+      "id": "Q2",
+      "kind": "precision",
+      "pass": true,
+      "hits": [
+        {
+          "source_document": "feature-csv-export.md",
+          "chunk_index": 0,
+          "retrieval_method": "vector",
+          "similarity_score": 0.682,
+          "classification": "internal"
+        }
+      ]
+    },
+    {
+      "id": "Q3",
+      "kind": "keyword",
+      "pass": true,
+      "hits": [
+        {
+          "source_document": "error-codes.md",
+          "chunk_index": 2,
+          "retrieval_method": "vector",
+          "similarity_score": 0.779,
+          "classification": "internal"
+        },
+        {
+          "source_document": "error-codes.md",
+          "chunk_index": 0,
+          "retrieval_method": "vector",
+          "similarity_score": 0.656,
+          "classification": "internal"
+        },
+        {
+          "source_document": "error-codes.md",
+          "chunk_index": 3,
+          "retrieval_method": "vector",
+          "similarity_score": 0.65,
+          "classification": "internal"
+        }
+      ]
+    },
+    {
+      "id": "Q4",
+      "kind": "precision",
+      "pass": true,
+      "hits": [
+        {
+          "source_document": "feature-csv-export.md",
+          "chunk_index": 1,
+          "retrieval_method": "vector",
+          "similarity_score": 0.843,
+          "classification": "internal"
+        }
+      ]
+    },
+    {
+      "id": "Q5",
+      "kind": "ceiling",
+      "pass": true,
+      "hits": [
+        {
+          "source_document": "decision-csv-format.md",
+          "chunk_index": 0,
+          "retrieval_method": "keyword",
+          "similarity_score": null,
+          "classification": "internal"
+        },
+        {
+          "source_document": "feature-csv-import.md",
+          "chunk_index": 0,
+          "retrieval_method": "keyword",
+          "similarity_score": null,
+          "classification": "internal"
+        },
+        {
+          "source_document": "error-codes.md",
+          "chunk_index": 2,
+          "retrieval_method": "keyword",
+          "similarity_score": null,
+          "classification": "internal"
+        }
+      ]
+    },
+    {
+      "id": "Q6",
+      "kind": "precision",
+      "pass": true,
+      "hits": [
+        {
+          "source_document": "standards-review.md",
+          "chunk_index": 0,
+          "retrieval_method": "vector",
+          "similarity_score": 0.866,
+          "classification": "internal"
+        }
+      ]
+    },
+    {
+      "id": "Q7",
+      "kind": "precision",
+      "pass": true,
+      "hits": [
+        {
+          "source_document": "security-export-visibility.md",
+          "chunk_index": 0,
+          "retrieval_method": "vector",
+          "similarity_score": 0.761,
+          "classification": "internal"
+        },
+        {
+          "source_document": "decision-csv-format.md",
+          "chunk_index": 0,
+          "retrieval_method": "vector",
+          "similarity_score": 0.702,
+          "classification": "internal"
+        }
+      ]
+    },
+    {
+      "id": "Q8",
+      "kind": "precision",
+      "pass": false,
+      "hits": [
+        {
+          "source_document": "api-spreadsheet-library.md",
+          "chunk_index": 1,
+          "retrieval_method": "keyword",
+          "similarity_score": null,
+          "classification": "internal"
+        },
+        {
+          "source_document": "api-spreadsheet-library.md",
+          "chunk_index": 0,
+          "retrieval_method": "keyword",
+          "similarity_score": null,
+          "classification": "internal"
+        },
+        {
+          "source_document": "api-spreadsheet-library.md",
+          "chunk_index": 2,
+          "retrieval_method": "keyword",
+          "similarity_score": null,
+          "classification": "internal"
+        }
+      ]
+    }
+  ],
+  "timestamp": "2026-12-03T09:03:49.279792+00:00",
+  "role": "implementer",
+  "chunking": "paragraph",
+  "model": "all-MiniLM-L6-v2",
+  "index": {
+    "chunks": 25,
+    "vector_backend": "sqlite-vec",
+    "warnings": []
+  }
+}

@@ -15,7 +15,7 @@ python3 mcp-servers/retrieval/server.py --port 8002 [--chunking semantic]
 python3 mcp-servers/retrieval/run_ground_truth.py --out .eval-artifacts/retrieval/ground-truth.json
 ```
 
-The model (`all-MiniLM-L6-v2`, about 91 MB) downloads from Hugging Face on first use into the cache set in the `Dockerfile`; it is not baked into the image.
+The model (`all-MiniLM-L6-v2`, about 91 MB) downloads from Hugging Face on first use into the cache set in the `Dockerfile`; it is not baked into the image. For that reason the ground truth is **manual, not a CI gate**: CI runs the 19 unit tests with a fake encoder and never downloads the model. Run the ground truth after any change to the server, the threshold, the chunker or the corpus, and update `docs/retrieval-quality-report.md`. Last run: 2026-12-03, 7/8 paragraph.
 
 | Variable | Default | Meaning |
 |---|---|---|

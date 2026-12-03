@@ -1,5 +1,32 @@
 # Retrieval Quality Report
 
+## Re-run in this repository (capstone step 4b, 2026-12-03)
+
+The original report below was produced in Module 3 with `module_3/mcp/retrieval/server.py`. That server now lives in this repository as `mcp-servers/retrieval/server.py`, merged with this repo's role ceilings (PR #22), so the ground truth was run again here to show the evidence describes the code that is actually in the repo.
+
+- Command: `docker run --rm --entrypoint bash -v "${PWD}:/workspace" -w /workspace agentic_engineer_4 scripts/run-retrieval-comparison.sh` (runs `mcp-servers/retrieval/run_ground_truth.py` with both chunking strategies, in-process, through the same `retrieve` tool an agent calls, as role `implementer`, ceiling `internal`)
+- Model `all-MiniLM-L6-v2`, vector backend `sqlite-vec`, threshold `0.65`, `top_k` 3, same 8 queries (`docs/retrieval-ground-truth.md`), same corpus (`.memory/reference/`, 8 documents, no classification warnings)
+- No API key or credit used.
+- Evidence: `.eval-artifacts/retrieval/ground-truth-paragraph-20261203-090312.json`, `.eval-artifacts/retrieval/ground-truth-semantic-20261203-090312.json`, and the 18 audit lines the run wrote (16 `retrieval_served`, 2 `classification_withheld`), copied from the git-ignored `logs/` to `.eval-artifacts/retrieval/retrieval-audit-20261203-090312.jsonl`
+
+| Chunking | Chunks | Pass rate | Compared with Module 3 |
+| :--- | :--- | :--- | :--- |
+| **paragraph (default, kept)** | 25 | **7/8 (88%)**, above the 80% floor | Identical query for query and score for score: Q1 0.759, Q2 0.682, Q3 0.779, Q4 0.843, Q6 0.866, Q7 0.761; Q5 keyword with the confidential doc absent; Q8 keyword only (known gap) |
+| semantic (rejected) | 29 | 6/8 (75%), below the floor | Identical: Q4 regresses to keyword only, Q8 still keyword only. The comparison script now exits non-zero for this run instead of hiding it |
+
+What the re-run adds that Module 3 could not show:
+
+- **Ceiling enforced by the role, not the caller.** Every case passed `classification_ceiling="internal"`, and the server also capped it to the implementer's grant from `allow-list.json`. On Q5 the audit log records `classification_withheld: 3 result(s) above the 'internal' ceiling were withheld` (the three chunks of the confidential `cost-breakdown.md`), and only internal documents were served.
+- **Every answer is traceable.** Each of the 16 calls wrote a `retrieval_served` line with its citations (`source_document#chunk_index`), so any claim built on a retrieved chunk can be traced to that chunk.
+- **The decision still holds on this code.** Paragraph chunking stays the default; Q8 stays a recorded known gap (correct document returned, but only by keyword).
+
+Limit: this is the same 8-query set and the same small corpus as Module 3. It shows the server was carried over without a regression; it does not show retrieval quality on a larger or real FashionMate corpus.
+
+---
+
+## Module 3 original run (2026-10-26)
+
+
 Actual results from running `python3 mcp/retrieval/run_ground_truth.py` in `agentic_engineer_3` on 2026-10-26. (Replaces the prefilled "expected" report that shipped with the sample repo.)
 
 - Corpus: `.memory/reference/` (8 documents; all carry valid classification front-matter: no `WARNING:` lines at startup)
