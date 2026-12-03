@@ -98,7 +98,7 @@ Legend: **Have** = exists and is evidenced; **Partial** = exists but needs work;
 | Agent / deterministic / human decision matrix | Have | `docs/step-classification.md` (15 steps, review dates, cadence). |
 | Deterministic conversion with before and after evidence | Have | Citation list assembly: `scripts/assemble_citations.py`, ADR-003 (Accepted), measurements in `docs/calibration-log.md`. |
 | Red-team or policy-bypass checks | Have | `eval/red-team-prompts.md`, `eval/red-team-results.md` (all prompts blocked and logged on re-run). |
-| Reliability and cost controls | Gap | The orchestrator sets `max_tokens=2048` per call only. No timeouts, retries, fallback, per-run budget or max-iteration guard in code. |
+| Reliability and cost controls | Have (unit-tested; live run pending) | `eval/run_controls.py` wired into `eval/orchestrator.py`: per-call `max_tokens` and timeout, per-role iteration cap, per-run token / time / estimated-cost budgets, transient-only retries with backoff, fail-closed stop with `status: stopped` and escalation. 27 tests in `eval/test_run_controls.py`, gating in CI. |
 | Tool-evolution drill | Gap | Not yet run. |
 | Impact study against the baseline | Gap | Blocked on the cost fix. |
 | ADRs: rubric design, memory layout, MCP boundaries, subagent scoping and routing, governance policy | Gap | Only conversion ADRs exist (ADR-001 to ADR-004). |
@@ -127,7 +127,7 @@ Owner of every item below: swarna. Each gap in section 5 maps to one of these st
 | # | Work | Depends on | Status |
 |---|---|---|---|
 | 1 | This scope and inventory | none | Drafted 2026-12-02 |
-| 2 | Fix token accounting in `eval/orchestrator.py`; add timeouts, retries with backoff, per-run token and time budgets, max-iteration guard | 1 | To do |
+| 2 | Fix token accounting in `eval/orchestrator.py`; add timeouts, retries with backoff, per-run token and time budgets, max-iteration guard | 1 | Done 2026-12-02 in code and unit tests (`eval/run_controls.py`, `eval/test_run_controls.py`); live cost measured in step 6 |
 | 3 | Locate Module 1 baseline numbers | 1 | Done 2026-12-02 (`docs/capstone/module-1-baseline/`) |
 | 4 | Add skill versions, memory architecture notes, reflection log, audit log template | 1 | To do |
 | 5 | Fix HO-07 (harness project-manager definition versus agent file) so the five-role path runs; restore a working holdout runner (`eval/run_holdout.py`) | 2 | To do |
