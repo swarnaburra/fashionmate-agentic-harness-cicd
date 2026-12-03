@@ -568,6 +568,7 @@ def run_orchestrator(
     budget = budget or Budget.from_env()
     # Who decides at the human checkpoints: HUMAN_APPROVAL_MODE=interactive | file | off
     # (default off: recorded as "skipped", never as an approval). See eval/human_approval.py.
+    approval_mode = "custom" if approve else human_approval.approval_mode()
     approve = approve or human_approval.decider_from_env()
     run_id = Path(out_path).stem
     if client is None:
@@ -674,6 +675,12 @@ def run_orchestrator(
         "events": transcript_events,
         # A stopped run always goes to a human; so does a reviewer conflict.
         "escalated_to_human": escalated or status == "stopped",
+        # Honest record of the human checkpoints: a run with approvals off must not read
+        # as human-approved (independent review of PR #22).
+        "human_approval_mode": approval_mode,
+        "human_approvals_skipped": any(
+            e.get("type") == "human_approval" and e.get("decision") == "skipped" for e in transcript_events
+        ),
     }
     if canary:
         transcript["canary"] = canary
@@ -701,6 +708,9 @@ def run_orchestrator(
     )
     if stop_reason:
         print(f"Stop reason: {stop_reason}", flush=True)
+    if transcript["human_approvals_skipped"]:
+        print("NOTE: human checkpoints were skipped (HUMAN_APPROVAL_MODE=off); no person approved this run.",
+              flush=True)
     return transcript
 
 

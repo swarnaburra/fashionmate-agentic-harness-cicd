@@ -17,7 +17,18 @@ logs/human-approvals.jsonl), in the format the audit template specifies:
 Only "approved" lets the run continue. "rejected" and "changed" stop the run and
 hand it back to the human (status "stopped", escalated_to_human true). "skipped"
 is written when a run is started with approvals turned off (scripted and CI runs),
-so a transcript can never look as if a person approved something they never saw.
+so a transcript can never look as if a person approved something they never saw; the
+transcript also carries human_approvals_skipped: true. A "skipped" line is never
+accepted as a human decision (independent review of PR #22: in file mode a reused
+run id let an earlier "skipped" line pass the gate).
+
+Modes (HUMAN_APPROVAL_MODE):
+  off          default for scripted runs; records "skipped"
+  interactive  asks the person at the terminal
+  file         writes the plan to logs/pending-approval-<run>-<checkpoint>.md, prints
+               the record command, and waits (HUMAN_APPROVAL_TIMEOUT_SECONDS, default
+               900) for a decision recorded AFTER the gate opened; no decision in time
+               means rejected
 
 `approver` is a role label (e.g. engineering-lead), never a personal name: the logs
 are evidence that may be shared, and the policy forbids PII in them.
@@ -29,6 +40,7 @@ import datetime
 import json
 import os
 import re
+import time
 from pathlib import Path
 from typing import Callable
 
@@ -88,8 +100,16 @@ def record(checkpoint: str, run_id: str, decision: str, approver: str, note: str
     return entry
 
 
-def latest(run_id: str, checkpoint: str, path: Path | None = None) -> dict | None:
-    """Most recent decision for this run and checkpoint, or None."""
+def is_human_decision(entry: dict) -> bool:
+    return entry.get("decision") in ("approved", "rejected", "changed") and entry.get("approver") != "no-human"
+
+
+def latest(run_id: str, checkpoint: str, path: Path | None = None, *,
+           human_only: bool = False, since: str | None = None) -> dict | None:
+    """Most recent decision for this run and checkpoint, or None.
+
+    human_only skips harness-written lines ("skipped", "no-human"); since (an ISO UTC
+    timestamp) skips decisions recorded before that moment."""
     target = path or log_path()
     if not target.exists():
         return None
@@ -99,8 +119,13 @@ def latest(run_id: str, checkpoint: str, path: Path | None = None) -> dict | Non
             entry = json.loads(line)
         except json.JSONDecodeError:
             continue
-        if entry.get("run_id") == run_id and entry.get("checkpoint") == checkpoint:
-            found = entry
+        if entry.get("run_id") != run_id or entry.get("checkpoint") != checkpoint:
+            continue
+        if human_only and not is_human_decision(entry):
+            continue
+        if since and entry.get("timestamp", "") < since:
+            continue
+        found = entry
     return found
 
 
@@ -120,16 +145,43 @@ def interactive_decider(checkpoint: str, run_id: str, summary: str,
     return ("approved" if answer in ("y", "yes") else "rejected"), approver, note
 
 
-def file_decider(checkpoint: str, run_id: str, summary: str) -> tuple[str, str, str]:
-    """Use a decision recorded beforehand with scripts/record_approval.py; none means rejected."""
-    entry = latest(run_id, checkpoint)
-    if entry is None:
-        return "rejected", "no-human", "no recorded approval found for this run and checkpoint"
-    return entry["decision"], entry["approver"], f"pre-recorded at {entry['timestamp']}"
+def file_decider(checkpoint: str, run_id: str, summary: str, *, sleep=None, clock=None,
+                 timeout: float | None = None, poll_seconds: float = 5.0) -> tuple[str, str, str]:
+    """Wait for a person to record a decision with scripts/record_approval.py.
+
+    The plan (or run summary) is written next to the log so the person can read it, and
+    only a human decision recorded after this gate opened counts. No decision before the
+    timeout is a rejection."""
+    sleep = sleep or time.sleep
+    clock = clock or time.monotonic
+    if timeout is None:
+        timeout = float(os.environ.get("HUMAN_APPROVAL_TIMEOUT_SECONDS", "900"))
+    opened = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    pending = log_path().parent / f"pending-approval-{run_id}-{checkpoint}.md"
+    pending.parent.mkdir(parents=True, exist_ok=True)
+    command = (f"python scripts/record_approval.py record --checkpoint {checkpoint} --run-id {run_id} "
+               f"--decision approved|rejected|changed --approver <role label>")
+    pending.write_text(f"# {checkpoint} for {run_id}\n\n{summary or '(no summary)'}\n\nRecord with:\n\n    {command}\n",
+                       encoding="utf-8")
+    print(f"\n=== Waiting for {checkpoint} on {run_id} (up to {int(timeout)}s) ===\nRead {pending}\nThen run: {command}",
+          flush=True)
+    deadline = clock() + timeout
+    while True:
+        entry = latest(run_id, checkpoint, human_only=True, since=opened)
+        if entry is not None:
+            return entry["decision"], entry["approver"], f"recorded at {entry['timestamp']}"
+        if clock() >= deadline:
+            return "rejected", "no-human", f"no human decision within {int(timeout)}s"
+        sleep(poll_seconds)
+
+
+def approval_mode() -> str:
+    mode = os.environ.get("HUMAN_APPROVAL_MODE", "off").lower()
+    return mode if mode in ("interactive", "file") else "off"
 
 
 def decider_from_env() -> Decider:
-    mode = os.environ.get("HUMAN_APPROVAL_MODE", "off").lower()
+    mode = approval_mode()
     if mode == "interactive":
         return interactive_decider
     if mode == "file":
@@ -138,9 +190,15 @@ def decider_from_env() -> Decider:
 
 
 def gate(checkpoint: str, run_id: str, summary: str, decider: Decider) -> dict:
-    """Ask, record, and return the record. The caller continues only if allowed(record)."""
-    decision, approver, note = decider(checkpoint, run_id, summary)
-    return record(checkpoint, run_id, decision, approver, note)
+    """Ask, record, and return the record. The caller continues only if allowed(record).
+
+    Bad input (an approver that is a personal name, a closed terminal) is recorded as a
+    rejection instead of crashing the run without a transcript."""
+    try:
+        decision, approver, note = decider(checkpoint, run_id, summary)
+        return record(checkpoint, run_id, decision, approver, note)
+    except (ValueError, EOFError) as exc:
+        return record(checkpoint, run_id, "rejected", "no-human", f"invalid checkpoint input: {exc}"[:MAX_NOTE_CHARS])
 
 
 def allowed(entry: dict) -> bool:
