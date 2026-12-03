@@ -235,3 +235,6 @@ __marimo__/
 
 # --- Project: keep evaluation evidence (must come after *.log above) ---
 !.eval-artifacts/**/*.log
+
+# Local MCP audit logs and stores: may contain project data; never commit (capstone sanitization).
+logs/
