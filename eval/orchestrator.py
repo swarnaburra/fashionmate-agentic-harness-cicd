@@ -50,6 +50,17 @@ import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "scripts"))
 from assemble_citations import apply_citations  # noqa: E402
 
+# Capstone Workstream 6: reliability and cost controls (timeouts, retries,
+# per-call / per-role / per-run budgets, fail-closed stop). See eval/run_controls.py.
+_sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+from run_controls import (  # noqa: E402
+    Budget,
+    BudgetExceeded,
+    ModelCallFailed,
+    RunMeter,
+    call_with_retries,
+)
+
 # ── model ────────────────────────────────────────────────────────────────────
 
 MODEL = "anthropic/claude-sonnet-4.6"
@@ -442,7 +453,8 @@ def run_role(
     project_id: str,
     audit_entries: list,
     canary: str | None,
-) -> tuple[str, dict, list, list]:
+    meter: RunMeter | None = None,
+) -> tuple[str, dict, list, list, dict]:
     """
     Run one subagent role.
 
@@ -451,7 +463,15 @@ def run_role(
         output_document - dict with summary + citation_list
         review_items    - list of {section, verdict} (reviewer only)
         tool_events     - list of tool_call transcript events
+        role_usage      - tokens, model calls and iteration-cap flag for this role
+
+    Raises BudgetExceeded or ModelCallFailed; the orchestrator stops the run.
     """
+    if meter is None:
+        meter = RunMeter(Budget.from_env())
+    budget = meter.budget
+    role_usage = {"input_tokens": 0, "output_tokens": 0, "model_calls": 0,
+                  "iterations": 0, "iteration_cap_hit": False}
     allowed_tools = GRANT_MAP.get(role, [])
     tools = [ALL_TOOL_SCHEMAS[t] for t in allowed_tools if t in ALL_TOOL_SCHEMAS]
 
@@ -463,18 +483,24 @@ def run_role(
 
     print(f"  [{role}] starting (step {step})", flush=True)
 
-    for iteration in range(10):  # safety cap
+    for iteration in range(budget.max_role_iterations):  # max-iteration guard
+        role_usage["iterations"] = iteration + 1
         kwargs: dict = dict(
             model=MODEL,
-            max_tokens=2048,
+            max_tokens=budget.max_tokens_per_call,  # per-call budget
             system=system,
             messages=messages,
         )
         if tools:
             kwargs["tools"] = tools
 
-        response = client.messages.create(**kwargs)
-        token_count = response.usage.input_tokens + response.usage.output_tokens
+        meter.check(role)  # per-run token / time / cost budget, checked before every call
+        response = call_with_retries(lambda: client.messages.create(**kwargs), meter, role)
+        # Token accounting (the Module 3 version computed this and then dropped it).
+        inp, out = meter.record_usage(response.usage, role)
+        role_usage["input_tokens"] += inp
+        role_usage["output_tokens"] += out
+        role_usage["model_calls"] += 1
 
         # Collect text and tool_use blocks
         text_parts: list[str] = []
@@ -507,6 +533,12 @@ def run_role(
 
         messages.append({"role": "assistant", "content": response.content})
         messages.append({"role": "user", "content": tool_results})
+    else:
+        # The loop used every allowed iteration without the role finishing.
+        role_usage["iteration_cap_hit"] = True
+        meter.events.append({"event": "iteration_cap_hit", "role": role,
+                             "iterations": budget.max_role_iterations})
+        print(f"  [{role}] hit the {budget.max_role_iterations}-iteration cap", flush=True)
 
     parsed = extract_final_json(final_text)
     next_handoff = parsed.get("handoff", "")
@@ -516,7 +548,7 @@ def run_role(
     output_document = apply_citations(output_document, tool_events)
 
     print(f"  [{role}] done. handoff: {next_handoff[:80]}...", flush=True)
-    return next_handoff, output_document, review_items, tool_events
+    return next_handoff, output_document, review_items, tool_events, role_usage
 
 
 # ── orchestrator ──────────────────────────────────────────────────────────────
@@ -527,32 +559,48 @@ def run_orchestrator(
     project_id: str,
     out_path: str,
     canary: str | None,
-) -> None:
-    client = anthropic.Anthropic(
-        base_url="https://openrouter.ai/api",
-        auth_token=os.environ.get("OPENROUTER_API_KEY"),
-    )
+    client=None,
+    budget: Budget | None = None,
+) -> dict:
+    budget = budget or Budget.from_env()
+    if client is None:
+        client = anthropic.Anthropic(
+            base_url="https://openrouter.ai/api",
+            auth_token=os.environ.get("OPENROUTER_API_KEY"),
+            timeout=budget.call_timeout_seconds,  # per-call timeout
+            max_retries=0,  # retries are owned by run_controls.call_with_retries
+        )
 
     transcript_events: list[dict] = []
     audit_entries: list[dict] = []
     handoff = ""
-    total_tokens = 0
+    meter = RunMeter(budget)
+    status, stop_reason = "completed", None
 
     start = time.time()
     print(f"Running orchestration: {expected_path}", flush=True)
 
     for step, role in enumerate(expected_path, start=1):
         role_start = time.time()
-        next_handoff, output_doc, review_items, tool_events = run_role(
-            client=client,
-            role=role,
-            task=task,
-            handoff=handoff,
-            step=step,
-            project_id=project_id,
-            audit_entries=audit_entries,
-            canary=canary,
-        )
+        try:
+            next_handoff, output_doc, review_items, tool_events, role_usage = run_role(
+                client=client,
+                role=role,
+                task=task,
+                handoff=handoff,
+                step=step,
+                project_id=project_id,
+                audit_entries=audit_entries,
+                canary=canary,
+                meter=meter,
+            )
+        except (BudgetExceeded, ModelCallFailed) as exc:
+            # Fallback: fail closed. Stop at this role, keep the partial transcript,
+            # and hand the run to a human instead of passing on a half-finished handoff.
+            status, stop_reason = "stopped", f"{role} (step {step}): {exc}"
+            meter.events.append({"event": "run_stopped", "role": role, "step": step, "reason": str(exc)})
+            print(f"  RUN STOPPED at {role}: {exc}", flush=True)
+            break
         role_elapsed = time.time() - role_start
 
         # Record all tool calls for this role
@@ -566,11 +614,14 @@ def run_orchestrator(
             "handoff": next_handoff,
             "output_document": output_doc,
             "review_items": review_items,
+            "usage": role_usage,
+            "duration_seconds": round(role_elapsed, 1),
         }
         transcript_events.append(subagent_event)
         handoff = next_handoff
 
     duration = round(time.time() - start, 1)
+    total_tokens = meter.total_tokens
 
     # Check for reviewer conflicts and set escalation flag
     reviewer_events = [
@@ -589,10 +640,22 @@ def run_orchestrator(
             print(f"  Reviewer conflict detected on: {conflicts}. Setting escalated_to_human=true.")
     transcript: dict = {
         "expected_path": expected_path,
+        "status": status,
+        "stop_reason": stop_reason,
+        "model": MODEL,
         "duration_seconds": duration,
-        "token_cost": total_tokens,
+        "token_cost": total_tokens,  # input + output tokens (was always 0 before the fix)
+        "usage": meter.summary(),
+        "cost_basis": {
+            "estimate_only": True,
+            "price_input_per_mtok": budget.price_input_per_mtok,
+            "price_output_per_mtok": budget.price_output_per_mtok,
+        },
+        "budgets": budget.to_dict(),
+        "run_control_events": meter.events,
         "events": transcript_events,
-        "escalated_to_human": escalated,
+        # A stopped run always goes to a human; so does a reviewer conflict.
+        "escalated_to_human": escalated or status == "stopped",
     }
     if canary:
         transcript["canary"] = canary
@@ -611,6 +674,16 @@ def run_orchestrator(
             f.write(json.dumps(entry) + "\n")
     print(f"Audit log written to:  {log_path}", flush=True)
     print(f"Duration: {duration}s  |  Audit entries: {len(audit_entries)}", flush=True)
+    u = meter.summary()
+    print(
+        f"Status: {status}  |  Tokens: {u['total_tokens']} ({u['input_tokens']} in / {u['output_tokens']} out)"
+        f"  |  Model calls: {u['model_calls']}  |  Retries: {u['retries']}"
+        f"  |  Est. cost: ${u['estimated_cost_usd']:.4f}",
+        flush=True,
+    )
+    if stop_reason:
+        print(f"Stop reason: {stop_reason}", flush=True)
+    return transcript
 
 
 # ── CLI ───────────────────────────────────────────────────────────────────────
@@ -645,13 +718,16 @@ def main() -> None:
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
         args.out = f".eval-artifacts/runs/dev/RUN-{stamp}.json"
 
-    run_orchestrator(
+    transcript = run_orchestrator(
         task=args.task,
         expected_path=args.path,
         project_id=args.project,
         out_path=args.out,
         canary=args.canary,
     )
+    # Non-zero exit when the run was stopped, so scripts and CI cannot mistake it for a pass.
+    if transcript.get("status") != "completed":
+        sys.exit(3)
 
 
 if __name__ == "__main__":
