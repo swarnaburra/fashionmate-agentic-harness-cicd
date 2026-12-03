@@ -70,7 +70,14 @@ print('All Module 4.2 imports OK')"
 
 # --- Node/npm agent tooling ---
 # Claude Code is the primary agent harness for this course.
-RUN npm install -g @anthropic-ai/claude-code
+# Pinned so the image does not change under us between builds, and the background
+# self-updater is disabled: in Module 1 (iteration log, run 003) it replaced the
+# Linux binary with a Windows claude.exe inside the container. Flagged again by the
+# advisory review on PR #18 because the Module 1 fix had not carried over.
+# To upgrade: change CLAUDE_CODE_VERSION in one reviewed commit.
+ARG CLAUDE_CODE_VERSION=2.1.334
+ENV DISABLE_AUTOUPDATER=1
+RUN npm install -g @anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}
 
 # OpenCode is supported as an alternative harness.
 RUN npm install -g opencode-ai
