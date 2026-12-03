@@ -84,6 +84,7 @@ What it does today: every role is told in `_FINALIZE_INSTRUCTIONS` (eval/orchest
 
 **Recommendation: weak candidate.** The status decision is specifiable, close to a lookup table, so the step is a plausible future conversion. It fails stability, repeatability and run rate: its definition differs between the agent file and the harness, it has completed only once, and it runs on a path that two calibration cycles never measured. Converting now would mean encoding a decision table that has never been compared with what the agent actually does, for a step that almost never runs, so the expected savings are small and the evidence is missing. It stays agentic until the harness definition matches the agent file, the HO-07 crash is fixed, and the five-role path has run for two calibration cycles.
 - **Candidate since:** 2026-11-14. **Next review:** 2026-12-15 (near: re-check after the HO-07 crash is fixed and the five-role path completes two calibration cycles).
+- **Update 2026-12-03 (capstone step 5):** two of the blockers are cleared in the harness: the simulated store now refuses an invalid call instead of crashing (the HO-07 failure), and the harness project-manager description now matches the agent file and its grant (no store writes). The five-role path has still not run, so stability, repeatability and run rate remain unmeasured; the recommendation stays "weak candidate".
 
 ### Conversion plan (for use only if the step reaches strong-candidate status)
 

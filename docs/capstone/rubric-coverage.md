@@ -23,11 +23,11 @@ Every requirement written in the capstone assignment, mapped to where it is met.
 | 2 | Module 1 harness, PRD, rubric, baseline, iteration log | Done | `Dockerfile`, `docs/prd.md`, `eval/rubric.json`, `docs/capstone/module-1-baseline/`, `docs/iteration-log.md` |
 | 2 | Versioned agents, at least two versioned skills, persistent memory layout | Done | `.claude/agents/*.md` (versions 1.0.0 to 1.3.0); `skills/run-tests`, `skills/draft-pr-description` (1.1.0); `docs/memory-architecture.md` |
 | 2 | Prompts, skills, tool contracts, memory rules, eval assets, policies, config versioned with the code | Done | All in git; CI governs changes to them |
-| 3 | Orchestrator delegating to scoped subagents (planner, implementer, reviewer, tester, project manager) | Partial | `eval/orchestrator.py`, `.claude/agents/`; five-role path crashes (HO-07): step 5 |
+| 3 | Orchestrator delegating to scoped subagents (planner, implementer, reviewer, tester, project manager) | Partial | `eval/orchestrator.py`, `.claude/agents/`; HO-07 crash fixed in the harness (step 5); five-role path still to run live: step 6 |
 | 3 | Each subagent only the tools and context it needs | Done | `docs/routing-and-tool-grant-map.*`, `GRANT_MAP`, scoped handoffs (d02de14) |
 | 3 | MCP storage and vector retrieval with schema, classification tags, citations, traceability | Done | `mcp-servers/storage/` and `mcp-servers/retrieval/` (SCHEMA.md, schema.json, allow-list); `eval/test_mcp_storage.py` (23), `eval/test_mcp_retrieval.py` (19); citations logged per served result |
 | 3 | Retrieval ground truth and quality report | Done | `docs/retrieval-ground-truth.md`; `docs/retrieval-quality-report.md` re-run in this repo 2026-12-03 (7/8 paragraph, 6/8 semantic rejected, identical to Module 3); evidence `.eval-artifacts/retrieval/` |
-| 4 | Holdout harness combining deterministic checks and rubric scoring | Partial | `eval/`, `docs/holdout-task-set.md`; `eval/run_holdout.py` broken: step 5 |
+| 4 | Holdout harness combining deterministic checks and rubric scoring | Done | `eval/run_holdout.py` with `eval/transcript_checks.py` (14 checks) and `eval/rubric_judge.py`; committed holdout re-scored in CI (83/84, same as Module 3); live rubric scores: step 6 |
 | 4 | Calibration log showing changes driven by evidence | Done | `docs/calibration-log.md` |
 | 4 | Role-to-tool matrix and governance policy (least privilege, justification to widen, data classification) | Done | `docs/governance-policy.md`, `docs/routing-and-tool-grant-map.md` |
 | 4 | CI/CD guardrails: prompt, skill, tool-contract and policy changes must pass eval or policy tests | Done | `.github/workflows/ci.yml` (4 required checks, integrity 12 checks), `docs/ci-step-design.md` |
@@ -47,7 +47,7 @@ Every requirement written in the capstone assignment, mapped to where it is met.
 |---|---|---|
 | Module 2: reflection log entries that led to concrete updates | Done | `docs/reflection-log.md` (15 entries, 13 applied) |
 | Module 2: memory architecture notes | Done | `docs/memory-architecture.md` |
-| Module 3: orchestration diagram, routing map, MCP config, schemas, retrieval report, harness, holdout, calibration log | Partial | All present, servers brought in at step 4b; holdout runner fix: step 5 |
+| Module 3: orchestration diagram, routing map, MCP config, schemas, retrieval report, harness, holdout, calibration log | Done | All present and working in this repo: servers (step 4b), retrieval re-run, holdout runner (step 5) |
 | Module 4: governance policy, role-to-tool matrix, CI guardrails, audit log template, failure-mode playbook, decision matrix, conversion, ADR | Partial | All present except a failure-mode **playbook** (risks are in `docs/near-miss-risks.md`; actions go in the runbook, step 10) |
 | Production-like integration with monitoring, reliability controls, cost controls, incident runbook | Partial | Controls done; integration run: step 6; runbook: step 10 |
 
@@ -122,4 +122,4 @@ The Canvas rubric was not visible to me, so this pass maps the brief's own "Proj
 
 ## Summary
 
-74 rows: 25 Done, 1 Ready, 17 Partial, 30 To do, 1 check pending (ADR quality bar). Items surfaced by the checks: a failure-mode **playbook** and a **deterministic fallback rule** (both in the runbook), an **"Open risks"** section in every ADR, **rollback** logging, a **real-deployment differences** section, explained **metric proxies**, **holdout results**, and a **README cleanup** of older course sections.
+74 rows: 27 Done, 1 Ready, 15 Partial, 30 To do, 1 check pending (ADR quality bar). Items surfaced by the checks: a failure-mode **playbook** and a **deterministic fallback rule** (both in the runbook), an **"Open risks"** section in every ADR, **rollback** logging, a **real-deployment differences** section, explained **metric proxies**, **holdout results**, and a **README cleanup** of older course sections.

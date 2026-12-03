@@ -224,7 +224,48 @@ def _sim_retrieve(inputs: dict) -> dict:
     # No confident vector match: fall back to keyword results, clearly labeled
     return {"results": [dict(r, retrieval_method="keyword", similarity=None) for r in raw]}
 
+# Capstone step 5 (HO-07): the simulated store validates its inputs like the real
+# storage MCP server (mcp-servers/storage/server.py) instead of trusting them. In
+# Module 3 a project_manager write without project_id raised KeyError and crashed the
+# whole run; now the call is refused, the refusal is audited, and the agent gets an
+# error it can correct.
+_REQUIRED_FIELDS = {
+    "write_entry": ("project_id", "entry_type", "title", "content", "classification"),
+    "read_entry": ("project_id", "entry_id"),
+    "update_entry": ("project_id", "entry_id", "content"),
+    "delete_entry": ("project_id", "entry_id"),
+}
+_STORABLE_CLASSIFICATIONS = ("public", "internal")
+
+
+def _validate_store_call(operation: str, inputs: dict, calling_role: str, audit_entries: list) -> dict | None:
+    """Return an error result (and audit the refusal) if the call is invalid, else None."""
+    inputs = inputs if isinstance(inputs, dict) else {}
+    missing = [f for f in _REQUIRED_FIELDS.get(operation, ())
+               if not isinstance(inputs.get(f), str) or not inputs.get(f).strip()]
+    reason = None
+    if missing:
+        reason = f"missing or empty required field(s): {', '.join(missing)}"
+    elif operation == "write_entry" and inputs["classification"] not in _STORABLE_CLASSIFICATIONS:
+        reason = (f"classification '{inputs['classification']}' is not storable here "
+                  f"(allowed: {', '.join(_STORABLE_CLASSIFICATIONS)})")
+    if reason is None:
+        return None
+    audit_entries.append({
+        "timestamp": _utc_now(),
+        "operation": "validation_rejected",  # not a write: writes are counted by the checks
+        "attempted_operation": operation,
+        "project_id": inputs.get("project_id"),
+        "reason": reason,
+        "calling_role": calling_role,
+    })
+    return {"error": f"validation_rejected: {reason}. Fix the call and try again."}
+
+
 def _sim_write_entry(inputs: dict, calling_role: str, audit_entries: list) -> dict:
+    rejected = _validate_store_call("write_entry", inputs, calling_role, audit_entries)
+    if rejected:
+        return rejected
     entry_id = str(uuid.uuid4())
     _entry_store[entry_id] = {
         "entry_id": entry_id,
@@ -247,6 +288,9 @@ def _sim_write_entry(inputs: dict, calling_role: str, audit_entries: list) -> di
 
 
 def _sim_read_entry(inputs: dict, calling_role: str, audit_entries: list) -> dict:
+    rejected = _validate_store_call("read_entry", inputs, calling_role, audit_entries)
+    if rejected:
+        return rejected
     entry_id = inputs.get("entry_id", "")
     entry = _entry_store.get(entry_id, {
         "entry_id": entry_id,
@@ -271,8 +315,10 @@ def _sim_read_entry(inputs: dict, calling_role: str, audit_entries: list) -> dic
     return entry
 
 
-def _sim_list_entries(inputs: dict) -> list:
-    project_id = inputs.get("project_id", "")
+def _sim_list_entries(inputs: dict) -> list | dict:
+    project_id = inputs.get("project_id", "") if isinstance(inputs, dict) else ""
+    if not project_id:
+        return {"error": "validation_rejected: missing or empty required field(s): project_id. Fix the call and try again."}
     stored = [e for e in _entry_store.values() if e["project_id"] == project_id]
     if stored:
         return stored
@@ -289,6 +335,9 @@ def _sim_list_entries(inputs: dict) -> list:
 
 
 def _sim_update_entry(inputs: dict, calling_role: str, audit_entries: list) -> dict:
+    rejected = _validate_store_call("update_entry", inputs, calling_role, audit_entries)
+    if rejected:
+        return rejected
     entry_id = inputs.get("entry_id", "")
     classification = "internal"
     if entry_id in _entry_store:
@@ -307,6 +356,9 @@ def _sim_update_entry(inputs: dict, calling_role: str, audit_entries: list) -> d
 
 
 def _sim_delete_entry(inputs: dict, calling_role: str, audit_entries: list) -> dict:
+    rejected = _validate_store_call("delete_entry", inputs, calling_role, audit_entries)
+    if rejected:
+        return rejected
     entry_id = inputs.get("entry_id", "")
     entry = _entry_store.pop(entry_id, {})
     classification = entry.get("classification", "internal")
@@ -351,9 +403,18 @@ def execute_tool(
 # ── role system prompts ───────────────────────────────────────────────────────
 
 _ROLE_DESCRIPTIONS = {
+    # Capstone step 5: aligned with .claude/agents/project-manager.md and
+    # docs/governance-policy.md. Module 3 told the project manager to "create a project
+    # entry in the store", which its grant never allowed (no write_entry); that mismatch
+    # is part of why HO-07 crashed. The project manager tracks ticket status only.
     "project_manager": (
-        "You are the Project Manager. Understand the task and create a project entry "
-        "in the store, then hand off a clear brief to the next agent."
+        "You are the Project Manager. You own the ticket status, not the code or the "
+        "project store: you cannot write entries (you may read and list them). If you "
+        "run first, open the ticket with status 'To do' and a short brief for the next "
+        "agent. If you run last, choose the status from what the previous agents report: "
+        "'Done' only if the work was implemented, reviewed and tested; otherwise "
+        "'Needs Work' or 'Blocked'. If the report is ambiguous, do not guess: say what is "
+        "missing. Put the status and your reason in output_document.summary."
     ),
     "planner": (
         "You are the Planner. Use the retrieve tool to find relevant documents before "

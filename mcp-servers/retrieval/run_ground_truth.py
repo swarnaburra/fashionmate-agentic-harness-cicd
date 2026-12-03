@@ -67,8 +67,11 @@ def run(retrieve, cases=CASES) -> dict:
                       "classification": h["classification"]} for h in hits],
         })
     passed = sum(r["pass"] for r in rows)
-    return {"passed": passed, "total": len(rows), "pass_rate": round(passed / len(rows), 3),
-            "floor": FLOOR, "threshold": THRESHOLD, "cases": rows}
+    rate = round(passed / len(rows), 3)
+    # Explicit verdict in the artifact itself, so a below-floor run (e.g. the rejected
+    # semantic configuration) cannot be read as a passing baseline (PR #23 review).
+    return {"passed": passed, "total": len(rows), "pass_rate": rate, "floor": FLOOR,
+            "meets_floor": rate >= FLOOR, "threshold": THRESHOLD, "cases": rows}
 
 
 def main() -> int:

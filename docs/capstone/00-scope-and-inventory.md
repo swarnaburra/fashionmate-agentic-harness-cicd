@@ -91,7 +91,7 @@ Legend: **Have** = exists and is evidenced; **Partial** = exists but needs work;
 | Routing-and-tool-grant map | Have | `docs/routing-and-tool-grant-map.md` and `.json`. |
 | MCP configuration and schema definitions | Have | `mcp-servers/storage/` and `mcp-servers/retrieval/` (allow-list, schema, server), `mcp/coursetools_server.py`, `schemas/handoff.json`. |
 | Vector retrieval quality report and ground truth | Have | `docs/retrieval-quality-report.md` (8 queries, 7/8 on the kept configuration, re-run in this repository on 2026-12-03 with the same result, Q8 a recorded miss, semantic chunking rejected because Q4 regressed), `docs/retrieval-ground-truth.md`. |
-| Evaluation harness and holdout set | Partial | Have: `eval/` deterministic tests and rubric suite, `scripts/e2e_regression_check.py` (documented holdout assertions plus seam checks), `docs/holdout-task-set.md` (7 tasks). Gap: `eval/run_holdout.py` imports Module 3 rubric-judge functions that are not in this repository (recorded in `docs/calibration-log.md`), and the 14 transcript checks are not re-scored in CI. Restore or replace before the impact study. |
+| Evaluation harness and holdout set | Have (step 5, 2026-12-03) | `eval/transcript_checks.py` (the 14 Module 3 checks), `eval/rubric_judge.py` (API judge under the run controls), `eval/run_holdout.py` (works again; `--deterministic-only` is free), `docs/holdout-task-set.md` (7 tasks). The committed holdout is re-scored in CI and reproduces 83/84. HO-07 not yet run live (step 6). |
 | Calibration log | Have | `docs/calibration-log.md` (6 failure-mode cycles, summary, ADR-003 measurements). |
 | Governance policy and role-to-tool matrix | Have | `docs/governance-policy.md` (grant and denial rows per role, data classification ceilings, autonomy and human checkpoints). |
 | Enforcement in code | Have | MCP allow-lists, container mounts, `eval/test_policy.py` (40 tests), CI required checks; since step 4b also schema checks at the storage boundary and protected paths for `file_write`. |
@@ -134,7 +134,7 @@ Owner of every item below: swarna. Each gap in section 5 maps to one of these st
 | 3 | Locate Module 1 baseline numbers | 1 | Done 2026-12-02 (`docs/capstone/module-1-baseline/`) |
 | 4 | Add skill versions, memory architecture notes, reflection log, audit log template | 1 | Done 2026-12-03 |
 | 4b | Bring the Module 3 vector retrieval and storage MCP servers into this repository; log human approvals | 4 | Done 2026-12-03 (PR #22); ground truth re-run in this repo the same day, 7/8 |
-| 5 | Fix HO-07 (harness project-manager definition versus agent file) so the five-role path runs; restore a working holdout runner (`eval/run_holdout.py`) | 2 | To do |
+| 5 | Fix HO-07 (harness project-manager definition versus agent file) so the five-role path runs; restore a working holdout runner (`eval/run_holdout.py`) | 2 | Done 2026-12-03 in code and tests: runner re-scores the committed holdout (83/84, same as Module 3); invalid store calls refused instead of crashing; project-manager prompt matches its grant. HO-07 live run: step 6 |
 | 6 | Point the harness's retrieve at the real retrieval server (it still uses a simulated retrieve; PR #22 review); then the full end-to-end run and holdout run with costs recorded, with human approvals in `interactive` or `file` mode | 2, 4b, 5 | To do |
 | 7 | Tool-evolution drill, using the evaluation harness to catch regressions | 6 | To do |
 | 8 | Five missing ADRs | 6, 7 | To do |

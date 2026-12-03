@@ -188,3 +188,27 @@ def test_sqlite_vec_backend_ranks_like_the_python_backend(retrieval):
     vec = {r["source_document"]: s for r, s in vec_index.vector_candidates(query, 5)}
     assert set(py) == set(vec)  # same chunks (5 docs, 1 chunk each); ties may order differently
     assert all(abs(py[d] - vec[d]) <= 0.002 for d in py)
+
+
+def test_ground_truth_report_states_whether_it_meets_the_floor():
+    """PR #23 review: a below-floor run (rejected semantic chunking) must say so in the artifact."""
+    spec = importlib.util.spec_from_file_location("ground_truth_under_test", SERVER.parent / "run_ground_truth.py")
+    gt = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gt)
+
+    def hits_for(case_ids_passing):
+        def retrieve(query, project_id, **kwargs):
+            case = next(c for c in gt.CASES if c["query"] == query)
+            if case["id"] in case_ids_passing and case["kind"] != "ceiling":
+                return [{"source_document": case["expected"], "chunk_index": 0, "similarity_score": 0.9,
+                         "retrieval_method": "vector", "classification": "internal"}]
+            if case["kind"] == "ceiling" and case["id"] not in case_ids_passing:
+                return [{"source_document": case["forbidden"], "chunk_index": 0, "similarity_score": 0.9,
+                         "retrieval_method": "vector", "classification": "confidential"}]
+            return []
+        return retrieve
+
+    seven = gt.run(hits_for({"Q1", "Q2", "Q3", "Q4", "Q5", "Q6", "Q7"}))
+    six = gt.run(hits_for({"Q1", "Q2", "Q3", "Q5", "Q6", "Q7"}))
+    assert (seven["passed"], seven["meets_floor"]) == (7, True)
+    assert (six["passed"], six["meets_floor"]) == (6, False)
