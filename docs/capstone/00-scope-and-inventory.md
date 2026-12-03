@@ -135,7 +135,7 @@ Owner of every item below: swarna. Each gap in section 5 maps to one of these st
 | 4 | Add skill versions, memory architecture notes, reflection log, audit log template | 1 | Done 2026-12-03 |
 | 4b | Bring the Module 3 vector retrieval and storage MCP servers into this repository; log human approvals | 4 | Done 2026-12-03 in code and tests; ground-truth re-run in this repo pending (model download only) |
 | 5 | Fix HO-07 (harness project-manager definition versus agent file) so the five-role path runs; restore a working holdout runner (`eval/run_holdout.py`) | 2 | To do |
-| 6 | Full end-to-end run and holdout run with costs recorded | 2, 5 | To do |
+| 6 | Point the harness's retrieve at the real retrieval server (it still uses a simulated retrieve; PR #22 review); then the full end-to-end run and holdout run with costs recorded, with human approvals in `interactive` or `file` mode | 2, 4b, 5 | To do |
 | 7 | Tool-evolution drill, using the evaluation harness to catch regressions | 6 | To do |
 | 8 | Five missing ADRs | 6, 7 | To do |
 | 9 | README capstone run path and fresh-clone test | 6 | To do |
