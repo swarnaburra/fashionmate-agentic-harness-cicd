@@ -26,7 +26,7 @@ Every requirement written in the capstone assignment, mapped to where it is met.
 | 3 | Orchestrator delegating to scoped subagents (planner, implementer, reviewer, tester, project manager) | Partial | `eval/orchestrator.py`, `.claude/agents/`; five-role path crashes (HO-07): step 5 |
 | 3 | Each subagent only the tools and context it needs | Done | `docs/routing-and-tool-grant-map.*`, `GRANT_MAP`, scoped handoffs (d02de14) |
 | 3 | MCP storage and vector retrieval with schema, classification tags, citations, traceability | Done | `mcp-servers/storage/` and `mcp-servers/retrieval/` (SCHEMA.md, schema.json, allow-list); `eval/test_mcp_storage.py` (23), `eval/test_mcp_retrieval.py` (19); citations logged per served result |
-| 3 | Retrieval ground truth and quality report | Partial | `docs/retrieval-ground-truth.md`, `docs/retrieval-quality-report.md` (Module 3 run, 7/8); runner now in this repo (`mcp-servers/retrieval/run_ground_truth.py`); re-run here and refresh the report |
+| 3 | Retrieval ground truth and quality report | Done | `docs/retrieval-ground-truth.md`; `docs/retrieval-quality-report.md` re-run in this repo 2026-12-03 (7/8 paragraph, 6/8 semantic rejected, identical to Module 3); evidence `.eval-artifacts/retrieval/` |
 | 4 | Holdout harness combining deterministic checks and rubric scoring | Partial | `eval/`, `docs/holdout-task-set.md`; `eval/run_holdout.py` broken: step 5 |
 | 4 | Calibration log showing changes driven by evidence | Done | `docs/calibration-log.md` |
 | 4 | Role-to-tool matrix and governance policy (least privilege, justification to widen, data classification) | Done | `docs/governance-policy.md`, `docs/routing-and-tool-grant-map.md` |
@@ -122,4 +122,4 @@ The Canvas rubric was not visible to me, so this pass maps the brief's own "Proj
 
 ## Summary
 
-74 rows: 24 Done, 1 Ready, 18 Partial, 30 To do, 1 check pending (ADR quality bar). Items surfaced by the checks: a failure-mode **playbook** and a **deterministic fallback rule** (both in the runbook), an **"Open risks"** section in every ADR, **rollback** logging, a **real-deployment differences** section, explained **metric proxies**, **holdout results**, and a **README cleanup** of older course sections.
+74 rows: 25 Done, 1 Ready, 17 Partial, 30 To do, 1 check pending (ADR quality bar). Items surfaced by the checks: a failure-mode **playbook** and a **deterministic fallback rule** (both in the runbook), an **"Open risks"** section in every ADR, **rollback** logging, a **real-deployment differences** section, explained **metric proxies**, **holdout results**, and a **README cleanup** of older course sections.
