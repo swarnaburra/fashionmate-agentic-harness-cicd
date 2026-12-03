@@ -112,4 +112,8 @@ Variety: retrieval forced (HO-01), all five roles (HO-07), edge cases (HO-04 can
 
 ## Known gaps
 
-None recorded yet. Add entries here only after a measurement run; never edit the tasks above.
+Add entries here only after a measurement run; never edit the tasks above.
+
+- **2026-12-03, re-score of the committed holdout transcripts** (`python3 eval/run_holdout.py .eval-artifacts/runs/holdout --deterministic-only`, also run in CI by `eval/test_transcript_checks.py`): 83/84 deterministic checks on the 6 measured tasks, latency failing on HO-05, identical to the Module 3 calibration summary.
+- **HO-07 has never produced a transcript.** In Module 3 it crashed at step 1 (`write_entry` without `project_id` raised `KeyError` in the simulated store). The harness now refuses such a call with an error the agent can correct (capstone step 5), so the task can run; it has not been run live yet (step 6).
+- **HO-07 assertion 2 is expected to fail by design.** It requires the project manager to make exactly one `write_entry`, but `docs/governance-policy.md` denies the project manager `write_entry` (least privilege), and the harness role description now matches that. The task is locked and is not edited; the failure will be reported as a policy conflict, not a harness defect.
