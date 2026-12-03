@@ -1,4 +1,6 @@
 {
+  "server": "storage",
+  "implementation": "mcp-servers/storage/server.py (SQLite, no raw SQL exposed)",
   "operations": [
     "write_entry",
     "read_entry",
@@ -7,5 +9,19 @@
     "delete_entry",
     "audit_read"
   ],
-  "data_store": "JSON sample store; replace with SQLite/FastMCP implementation as needed"
+  "entry": {
+    "type": "object",
+    "required": ["project_id", "entry_type", "title", "content", "classification"],
+    "additionalProperties": false,
+    "properties": {
+      "project_id": {"type": "string", "pattern": "^[A-Za-z0-9-]{1,64}$"},
+      "entry_type": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$", "examples": ["decision", "plan", "review", "test-report"]},
+      "title": {"type": "string", "minLength": 1, "maxLength": 200},
+      "content": {"type": "string", "minLength": 1, "maxLength": 20000},
+      "classification": {"type": "string", "enum": ["public", "internal"], "note": "confidential and secret are valid labels but are refused by this store"}
+    }
+  },
+  "server_added_fields": ["entry_id", "created_by", "deleted", "last_updated"],
+  "deletes": "soft (deleted = 1); rows are kept",
+  "audit_log": "STORAGE_AUDIT_LOG, default logs/storage-audit-log.jsonl; format in docs/audit-log-template.md section 1"
 }

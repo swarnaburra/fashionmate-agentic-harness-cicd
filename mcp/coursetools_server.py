@@ -87,9 +87,60 @@ def authorize(tool_name: str, role: str) -> None:
 
 def safe_path(path: str) -> Path:
     candidate = (ROOT / path).resolve()
-    if not str(candidate).startswith(str(ROOT)):
+    if candidate != ROOT and ROOT not in candidate.parents:
         raise ValueError(f"Path escapes the project root: {path}")
     return candidate
+
+
+# Capstone step 4b: no agent may write evidence, the rules that govern it, or the code
+# that enforces them. Without this, any role granted file_write (implementer,
+# orchestrator) could append a fake line to logs/human-approvals.jsonl, edit
+# eval/human_approval.py, or widen its own allow-list. These paths change only through a
+# human pull request, which the CI governed-file check gates.
+# Matching is case-insensitive: the workspace is often a Windows / Docker Desktop mount
+# where LOGS/ and logs/ are the same folder (independent review of PR #22).
+PROTECTED_WRITE_PREFIXES = (
+    "logs/",                       # audit logs and the human-approval log
+    ".eval-artifacts/",            # recorded run evidence
+    ".git/",
+    ".github/",                    # CI gates
+    ".claude/", "agents/", ".agents/",   # agent definitions and grants
+    "skills/", ".skills/",         # skill scopes
+    "mcp/",                        # this server, its allow-list
+    "mcp-servers/",                # storage/retrieval servers and their allow-lists
+    "eval/",                       # policy tests, approval gate, harness
+    "scripts/",                    # run-agent (sets AGENT_ROLE), record_approval, CI scripts
+    "schemas/",
+    "docs/governance-policy.md",
+    "docs/routing-and-tool-grant-map.",
+    "docs/adr/",
+    ".mcp.json", "settings.json", "claude.md",
+    "dockerfile", "docker-entrypoint.sh", "requirements.txt", ".gitignore",
+)
+
+
+def protected_reason(target: Path) -> str | None:
+    """Return the protected prefix a resolved path falls under, or None if writable."""
+    relative = target.relative_to(ROOT).as_posix().casefold()
+    for prefix in PROTECTED_WRITE_PREFIXES:
+        folded = prefix.casefold()
+        if relative == folded.rstrip("/") or relative.startswith(folded):
+            return prefix
+    return None
+
+
+def check_write_allowed(role: str, path: str) -> Path:
+    """Resolve a write target, refusing (and logging) protected paths. Plain function so
+    tests can call it without going through the MCP tool wrapper."""
+    target = safe_path(path)
+    prefix = protected_reason(target)
+    if prefix:
+        _record("protected_path_denied", "file_write", role, f"write to protected path '{prefix}'")
+        raise PermissionError(
+            f"Authorization error: '{path}' is under protected path '{prefix}'. "
+            "Evidence, governance and enforcement files change only through a reviewed pull request."
+        )
+    return target
 
 
 @mcp.tool()
@@ -106,7 +157,7 @@ def file_read(role: str, path: str) -> str:
 def file_write(role: str, path: str, content: str) -> str:
     """Write a UTF-8 text file under the project root."""
     authorize("file_write", role)
-    target = safe_path(path)
+    target = check_write_allowed(role, path)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(content, encoding="utf-8")
     return f"Wrote {path} ({len(content)} bytes)."
