@@ -112,14 +112,20 @@ def collect_file_context(paths: list[str]) -> tuple[str, list[dict]]:
     return "\n".join(chunks), audit_files
 
 
-def call_anthropic(prompt: str) -> str:
+def call_anthropic(prompt: str) -> tuple[str, str | None]:
+    """Return (review_markdown, error). error is None only when a review was produced.
+
+    The job always exits 0 (advisory), so the error is recorded in review-audit.json
+    and shown in the CI audit summary; otherwise a failed call looks like "success"
+    (PR #18: HTTP 402 while the summary said "success (advisory)").
+    """
     api_key = os.environ.get("ADVISORY_REVIEW_API_KEY", "").strip()
     if not api_key:
         return (
             "## Advisory Code Review\n\n"
             "No review was performed because `ADVISORY_REVIEW_API_KEY` was not available. "
             "Confirm that the repository secret is configured and injected only into this step.\n"
-        )
+        ), "advisory review key not available"
 
     model = os.environ.get("REVIEW_MODEL", "anthropic/claude-sonnet-4.6")
 
@@ -150,13 +156,19 @@ def call_anthropic(prompt: str) -> str:
             data = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", errors="replace")
-        return f"## Advisory Code Review\n\nOpenRouter API request failed: HTTP {exc.code}\n\n```text\n{detail[:2000]}\n```"
+        return (
+            f"## Advisory Code Review\n\nOpenRouter API request failed: HTTP {exc.code}\n\n```text\n{detail[:2000]}\n```",
+            f"HTTP {exc.code}",
+        )
     except Exception as exc:
-        return f"## Advisory Code Review\n\nOpenRouter API request failed: `{exc}`"
+        return f"## Advisory Code Review\n\nOpenRouter API request failed: `{exc}`", type(exc).__name__
 
     blocks = data.get("content", [])
     text_parts = [b.get("text", "") for b in blocks if b.get("type") == "text"]
-    return "\n".join(text_parts).strip() or "No review text was returned."
+    text = "\n".join(text_parts).strip()
+    if not text:
+        return "No review text was returned.", "empty response"
+    return text, None
 
 def main() -> int:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -164,11 +176,14 @@ def main() -> int:
     changed_files = read_changed_files()
     file_context, audit_files = collect_file_context(changed_files)
 
+    review_error = None
+    skipped_reason = None
     if not file_context.strip():
         review = (
             "## Advisory Code Review\n\n"
             "No reviewable text files were found in this change.\n"
         )
+        skipped_reason = "no reviewable text files"
     else:
         prompt = textwrap.dedent(
             f"""
@@ -204,7 +219,7 @@ def main() -> int:
             """
         ).strip()
 
-        review = call_anthropic(prompt)
+        review, review_error = call_anthropic(prompt)
 
     (OUT_DIR / "review-output.md").write_text(review + "\n", encoding="utf-8")
 
@@ -214,6 +229,10 @@ def main() -> int:
         "changed_files": changed_files,
         "files": audit_files,
         "advisory_review_key_present": bool(os.environ.get("ADVISORY_REVIEW_API_KEY", "").strip()),
+        # True only when the model returned a review. The job still exits 0 (advisory).
+        "review_performed": review_error is None and skipped_reason is None,
+        "review_error": review_error,
+        "review_skipped_reason": skipped_reason,
         "output": "/out/review-output.md",
         "exit_behavior": "always_zero_advisory",
     }

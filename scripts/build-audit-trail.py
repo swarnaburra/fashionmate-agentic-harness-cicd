@@ -154,6 +154,13 @@ def build_summary(trail: dict) -> str:
     failed_integrity = [
         c["check"].split("::")[-1] for c in integrity["checks"] if c["outcome"] != "passed"
     ]
+    # The advisory job always exits 0, so its job result alone cannot show a failed
+    # model call (PR #18). Show what review-audit.json says actually happened.
+    review_audit = trail["advisory_review"]["audit"]
+    review_note = ""
+    if review_audit.get("review_performed") is False:
+        why = review_audit.get("review_error") or review_audit.get("review_skipped_reason") or "unknown"
+        review_note = f" - **no review performed** ({why})"
 
     lines = [
         "## CI audit summary",
@@ -166,7 +173,7 @@ def build_summary(trail: dict) -> str:
         f"| Governed File Check | {results['governed_file_gate']} |",
         f"| Evaluation Harness | {results['eval_gate']} |",
         f"| Pipeline Integrity Check | {results['pipeline_integrity']} |",
-        f"| Advisory Code Review | {results['advisory_review']} (advisory) |",
+        f"| Advisory Code Review | {results['advisory_review']} (advisory){review_note} |",
         "",
         f"- Policy checks: {policy['passed']}/{policy['total']} passed",
         (
@@ -259,6 +266,8 @@ def main() -> int:
         "advisory_review": {
             "audit": review_audit,
             "output_present": bool(review_output),
+            # None when the audit file predates this field or is missing.
+            "review_performed": review_audit.get("review_performed"),
         },
     }
 

@@ -85,7 +85,8 @@ class Budget:
 
 
 class BudgetExceeded(RuntimeError):
-    """A per-run budget would be exceeded; the run must stop."""
+    """A per-run budget has been reached or exceeded (checks use >=); the run must stop
+    before the next model call."""
 
 
 class ModelCallFailed(RuntimeError):

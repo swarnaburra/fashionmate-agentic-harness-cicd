@@ -101,3 +101,21 @@ def test_secret_values_are_redacted(tmp_path):
 def test_skipped_eval_is_reported_as_not_triggered(tmp_path):
     trail, _, _ = _build(tmp_path, {}, requires_governed="false", eval_result="success")
     assert trail["results"]["eval_gate"] == "not_triggered"
+
+
+def test_failed_review_is_visible_in_the_summary(tmp_path):
+    """PR #18: the advisory job exited 0 after an HTTP 402, so the summary said 'success'
+    while no review had been performed. The summary must now say so."""
+    trail, _, summary = _build(
+        tmp_path,
+        {"review-audit.json": {"review_performed": False, "review_error": "HTTP 402"}},
+    )
+    assert trail["advisory_review"]["review_performed"] is False
+    assert "| Advisory Code Review | success (advisory) - **no review performed** (HTTP 402) |" in summary
+
+
+def test_performed_review_has_no_warning(tmp_path):
+    trail, _, summary = _build(tmp_path, {"review-audit.json": {"review_performed": True, "review_error": None}})
+    assert trail["advisory_review"]["review_performed"] is True
+    assert "| Advisory Code Review | success (advisory) |" in summary
+    assert "no review performed" not in summary
