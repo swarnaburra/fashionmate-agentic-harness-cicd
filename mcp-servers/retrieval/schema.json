@@ -1,10 +1,37 @@
 {
-  "operations": [
-    "retrieve"
-  ],
-  "classification_levels": [
-    "public",
-    "internal",
-    "confidential"
-  ]
+  "server": "retrieval",
+  "implementation": "mcp-servers/retrieval/server.py (all-MiniLM-L6-v2, sqlite-vec cosine index, FTS5 keyword fallback)",
+  "operations": ["retrieve"],
+  "classification_levels": ["public", "internal", "confidential", "secret"],
+  "corpus": {
+    "location": ".memory/reference/*.md (RETRIEVAL_REFERENCE_DIR)",
+    "required_front_matter": ["classification", "project", "doc_type"],
+    "missing_classification": "indexed as secret (hidden, never leaked)"
+  },
+  "request": {
+    "type": "object",
+    "required": ["query", "project_id"],
+    "additionalProperties": false,
+    "properties": {
+      "query": {"type": "string", "minLength": 1},
+      "project_id": {"type": "string", "pattern": "^[A-Za-z0-9-]{1,64}$"},
+      "top_k": {"type": "integer", "minimum": 1, "maximum": 20, "default": 3},
+      "classification_ceiling": {"type": "string", "enum": ["public", "internal", "confidential", "secret"], "note": "optional; can only lower the role's granted ceiling from allow-list.json, never raise it"},
+      "metadata_filters": {"type": "object", "properties": {"doc_type": {"type": "string"}}, "additionalProperties": false}
+    }
+  },
+  "result": {
+    "type": "object",
+    "required": ["source_document", "chunk_index", "excerpt", "classification", "similarity_score", "retrieval_method"],
+    "properties": {
+      "source_document": {"type": "string", "note": "citation: file name"},
+      "chunk_index": {"type": "integer", "note": "citation: chunk position"},
+      "excerpt": {"type": "string"},
+      "classification": {"type": "string", "note": "never above the effective ceiling"},
+      "similarity_score": {"type": ["number", "null"], "note": "cosine similarity; null for keyword results"},
+      "retrieval_method": {"type": "string", "enum": ["vector", "keyword"]}
+    }
+  },
+  "similarity_threshold": 0.65,
+  "audit_log": "RETRIEVAL_AUDIT_LOG, default logs/retrieval-audit-log.jsonl; events authorization_denied, ceiling_capped, classification_withheld, retrieval_served"
 }

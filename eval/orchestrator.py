@@ -53,6 +53,8 @@ from assemble_citations import apply_citations  # noqa: E402
 # Capstone Workstream 6: reliability and cost controls (timeouts, retries,
 # per-call / per-role / per-run budgets, fail-closed stop). See eval/run_controls.py.
 _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+# Capstone step 4b: human checkpoints are a logged gate, not only an instruction.
+import human_approval  # noqa: E402
 from run_controls import (  # noqa: E402
     Budget,
     BudgetExceeded,
@@ -561,8 +563,13 @@ def run_orchestrator(
     canary: str | None,
     client=None,
     budget: Budget | None = None,
+    approve=None,
 ) -> dict:
     budget = budget or Budget.from_env()
+    # Who decides at the human checkpoints: HUMAN_APPROVAL_MODE=interactive | file | off
+    # (default off: recorded as "skipped", never as an approval). See eval/human_approval.py.
+    approve = approve or human_approval.decider_from_env()
+    run_id = Path(out_path).stem
     if client is None:
         client = anthropic.Anthropic(
             base_url="https://openrouter.ai/api",
@@ -581,6 +588,17 @@ def run_orchestrator(
     print(f"Running orchestration: {expected_path}", flush=True)
 
     for step, role in enumerate(expected_path, start=1):
+        checkpoint = human_approval.checkpoint_before(role, expected_path[: step - 1])
+        if checkpoint:
+            decision = human_approval.gate(checkpoint, run_id, handoff, approve)
+            transcript_events.append({"type": "human_approval", "step": step, "before_role": role, **decision})
+            print(f"  Human checkpoint {checkpoint}: {decision['decision']} ({decision['approver']})", flush=True)
+            if not human_approval.allowed(decision):
+                status = "stopped"
+                stop_reason = f"human checkpoint {checkpoint} before {role}: {decision['decision']}"
+                meter.events.append({"event": "run_stopped", "role": role, "step": step, "reason": stop_reason})
+                print(f"  RUN STOPPED: {stop_reason}", flush=True)
+                break
         role_start = time.time()
         try:
             next_handoff, output_doc, review_items, tool_events, role_usage = run_role(

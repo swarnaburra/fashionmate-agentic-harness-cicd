@@ -13,7 +13,7 @@ This is the contract for every audit record the harness produces: which file it 
 
 ## 1. MCP tool audit (one file per server)
 
-Files: `logs/storage-audit-log.jsonl`, `logs/retrieval-audit-log.jsonl`, `logs/coursetools-audit-log.jsonl`.
+Files: `logs/storage-audit-log.jsonl`, `logs/retrieval-audit-log.jsonl`, `logs/coursetools-audit-log.jsonl`. Since step 4b (2026-12-03) storage lines also carry `project_id`, `entry_id` and `classification`, and retrieval lines carry `project_id` plus `ceiling` and `citations` on served results.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -29,8 +29,12 @@ Files: `logs/storage-audit-log.jsonl`, `logs/retrieval-audit-log.jsonl`, `logs/c
 | `event` | Written by | Meaning |
 |---|---|---|
 | `storage_write`, `storage_read`, `storage_list`, `storage_update`, `storage_delete` | storage server | Allowed operation completed |
+| `validation_rejected` | storage server | Entry failed the schema (project_id, entry_type, title, content) or its classification is not storable (`confidential`, `secret`); nothing is stored |
 | `authorization_denied` | storage, coursetools | Role not on the operation's allow-list; the call is refused |
 | `classification_withheld` | retrieval server | Results above the role's classification ceiling were removed |
+| `ceiling_capped` | retrieval server | Caller asked for a ceiling above its grant; the grant was used instead |
+| `retrieval_served` | retrieval server | Results returned; `citations` lists `source_document#chunk_index` for each |
+| `protected_path_denied` | coursetools | `file_write` to `logs/`, `.github/`, `.claude/`, allow-lists, `mcp-servers/`, `.eval-artifacts/` or the governance policy; refused so no agent can forge evidence or widen its own grants |
 | `role_mismatch_denied` | coursetools | Claimed role differs from the launch role |
 
 Example (real line, `logs/storage-audit-log.jsonl`):
@@ -79,10 +83,20 @@ File: `ci-audit-trail-<sha>.json` plus `ci-audit-summary.md` (artifact `audit-tr
 
 Sections: `metadata` (sha, event, PR, time), `change_classification` (changed files, touches policy, governed check required), `results` (each gate's result; skipped gates recorded as `not_triggered`, never as success), `policy`, `governed_files`, `harness.deterministic`, `harness.rubric`, `pipeline_integrity` (per-check outcome and detail), `mcp_activity` (authorization denials), `advisory_review` (audit and `review_performed`).
 
-## 6. Human approvals: gap
+## 6. Human approvals
 
-The two human checkpoints (plan approval, and confirmation before the project manager updates the ticket) are enforced in the orchestrator's instructions (`CLAUDE.md`, "Human-in-the-loop checkpoints") and were observed in Iteration Log Run 1, but they are **not yet written to a log**. Required record, to be added before the capstone end-to-end run:
+Closed at capstone step 4b (2026-12-03); before that the checkpoints were instructions only (advisory review, PR #21).
 
-`{"timestamp": "...", "event": "human_approval", "checkpoint": "plan_approval | ticket_update", "run_id": "...", "decision": "approved | rejected | changed", "approver": "<role, not a personal name>", "note": "..."}`
+File: `logs/human-approvals.jsonl` (`HUMAN_APPROVAL_LOG`), written by `eval/human_approval.py`, either from the orchestrator harness at each checkpoint or by a person with `scripts/record_approval.py record`. The transcript of the run also carries each decision as an event of type `human_approval`.
 
-Also not yet logged: successful coursetools calls (only denials are written) and successful retrievals (only withheld results are written). Both are listed in `docs/capstone/00-scope-and-inventory.md`.
+`{"timestamp": "...", "event": "human_approval", "checkpoint": "plan_approval | ticket_update", "run_id": "...", "decision": "approved | rejected | changed | skipped", "approver": "<role label, not a personal name>", "note": "..."}`
+
+| Rule | Enforced by |
+|---|---|
+| `plan_approval` runs after the planner and before any implementer step; `ticket_update` before the project manager | `checkpoint_before()`; `eval/test_human_approval.py` |
+| Only `approved` continues; `rejected` or `changed` stops the run (`status: stopped`, `escalated_to_human: true`) | `eval/orchestrator.py`; test `test_rejected_plan_stops_the_run_before_the_implementer` |
+| Runs with approvals off (scripted, CI) write `skipped` by `no-human`, so no transcript can look approved by a person | `HUMAN_APPROVAL_MODE=off` (default); `interactive` asks at the terminal; `file` uses a decision recorded beforehand |
+| `approver` is a role label (`^[a-z][a-z0-9-]{1,39}$`), never a name, because logs may be shared | `validate()` |
+| Agents cannot write the approval log | `logs/` is a protected path for coursetools `file_write` |
+
+Still not logged: successful coursetools calls (only denials are written). Listed in `docs/capstone/00-scope-and-inventory.md`.

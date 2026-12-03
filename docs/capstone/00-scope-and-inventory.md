@@ -68,7 +68,7 @@ This is the plan the rest of the capstone is measured against. Every "have" row 
 | Review latency | Time from pull request opened to the advisory review comment posted (GitHub Actions job timing), and reviewer-role duration in run transcripts | The team has no human review clock in a no-deployment project, so the agent review turnaround is the measurable part. |
 | Defect rate | Failed deterministic checks per run on the holdout set, plus rubric dimensions below threshold | No production defects exist; escaped-check failures are the closest observable. |
 | Cycle time | `duration_seconds` per run, ticket in to ticket updated | Direct for the agent path; human checkpoint wait time is reported separately. |
-| Cost per run | Input and output tokens per run multiplied by the model price, from the transcript | **Blocked until fixed:** `token_count` is computed but never added to `total_tokens` in `eval/orchestrator.py`, so every run so far reports 0. Fixing this comes before the impact study. |
+| Cost per run | Input and output tokens per run multiplied by the model price, from the transcript | Was blocked: `token_count` was never added to `total_tokens`, so every Module 3 run reported 0. **Fixed 2026-12-02** (step 2; `eval/test_run_controls.py::test_orchestrator_records_real_token_totals` gates it in CI). Live cost is first measured in step 6. |
 
 ## 5. Inventory against the required repository contents
 
@@ -84,9 +84,9 @@ Legend: **Have** = exists and is evidenced; **Partial** = exists but needs work;
 | Persistent memory layout | Have | `.memory/knowledge/` (handoff templates), `.memory/reference/` (corpus), storage MCP server. |
 | Memory architecture notes | Have | `docs/memory-architecture.md`: four layers (prompt, context, persistent memory, reference), the decision rule, safeguards with evidence, known gaps. |
 | Reflection log entries that led to concrete updates | Have | `docs/reflection-log.md`: 15 entries, each linked to its original record; 13 applied, 2 open (review loop rule, reviewer brief). |
-| Vector retrieval MCP server in this repository | **Gap (found 2026-12-03)** | The report was produced with the Module 3 server `mcp/retrieval/server.py` (MiniLM, 0.65 floor); this repository only has a lexical sample. Bring the Module 3 server and ground-truth runner here and re-run the report. |
-| Storage MCP server enforces the entry schema and classification | **Gap (found 2026-12-03)** | `mcp-servers/storage/server.py` is key/value only; the full schema lives in the orchestrator's simulated store. |
-| Human approvals logged | **Gap (found 2026-12-03)** | Checkpoints are enforced by instructions but not written to a log; record format defined in `docs/audit-log-template.md`, section 6. |
+| Vector retrieval MCP server in this repository | Have (step 4b, 2026-12-03) | `mcp-servers/retrieval/server.py`: Module 3 vector server (MiniLM, sqlite-vec, 0.65 floor, keyword fallback) plus role ceilings a caller cannot raise; `run_ground_truth.py`; 19 tests in `eval/test_mcp_retrieval.py`. Still to do: re-run the ground truth here and refresh the report (no API credit needed). |
+| Storage MCP server enforces the entry schema and classification | Have (step 4b, 2026-12-03) | `mcp-servers/storage/server.py`: SQLite, schema and storable classifications checked at the MCP boundary, refusals logged as `validation_rejected`; `SCHEMA.md`, `schema.json`; 23 tests in `eval/test_mcp_storage.py`. |
+| Human approvals logged | Have (step 4b, 2026-12-03) | `eval/human_approval.py` gate in the orchestrator harness, `scripts/record_approval.py`, `logs/human-approvals.jsonl`; a rejected plan stops the run; agents cannot write `logs/` through `file_write`; 20 tests in `eval/test_human_approval.py`. Format: `docs/audit-log-template.md` section 6. |
 | Orchestration diagram | Have | `docs/orchestration-diagram.md`, `docs/orchestration-diagram-ascii.md`. |
 | Routing-and-tool-grant map | Have | `docs/routing-and-tool-grant-map.md` and `.json`. |
 | MCP configuration and schema definitions | Have | `mcp-servers/storage/` and `mcp-servers/retrieval/` (allow-list, schema, server), `mcp/coursetools_server.py`, `schemas/handoff.json`. |
@@ -94,7 +94,7 @@ Legend: **Have** = exists and is evidenced; **Partial** = exists but needs work;
 | Evaluation harness and holdout set | Partial | Have: `eval/` deterministic tests and rubric suite, `scripts/e2e_regression_check.py` (documented holdout assertions plus seam checks), `docs/holdout-task-set.md` (7 tasks). Gap: `eval/run_holdout.py` imports Module 3 rubric-judge functions that are not in this repository (recorded in `docs/calibration-log.md`), and the 14 transcript checks are not re-scored in CI. Restore or replace before the impact study. |
 | Calibration log | Have | `docs/calibration-log.md` (6 failure-mode cycles, summary, ADR-003 measurements). |
 | Governance policy and role-to-tool matrix | Have | `docs/governance-policy.md` (grant and denial rows per role, data classification ceilings, autonomy and human checkpoints). |
-| Enforcement in code | Have | MCP allow-lists, container mounts, `eval/test_policy.py` (40 tests), CI required checks. |
+| Enforcement in code | Have | MCP allow-lists, container mounts, `eval/test_policy.py` (40 tests), CI required checks; since step 4b also schema checks at the storage boundary and protected paths for `file_write`. |
 | CI/CD guardrails | Have | `.github/workflows/ci.yml` (7 jobs, 4 required checks, pipeline integrity check with 12 checks), `docs/ci-step-design.md`. |
 | Audit log template | Have | `docs/audit-log-template.md`: fields and event vocabulary for MCP audit, run audit, transcript run controls, review audit and CI audit trail, taken from the code; gaps listed in its section 6. |
 | Failure-mode playbook | Partial | `docs/near-miss-risks.md` states the risks; no playbook saying what to do when each happens. Becomes part of the runbook. |
@@ -133,7 +133,7 @@ Owner of every item below: swarna. Each gap in section 5 maps to one of these st
 | 2 | Fix token accounting in `eval/orchestrator.py`; add timeouts, retries with backoff, per-run token and time budgets, max-iteration guard | 1 | Done 2026-12-02 in code and unit tests (`eval/run_controls.py`, `eval/test_run_controls.py`); live cost measured in step 6 |
 | 3 | Locate Module 1 baseline numbers | 1 | Done 2026-12-02 (`docs/capstone/module-1-baseline/`) |
 | 4 | Add skill versions, memory architecture notes, reflection log, audit log template | 1 | Done 2026-12-03 |
-| 4b | Bring the Module 3 vector retrieval and storage MCP servers into this repository; log human approvals | 4 | To do (found while writing step 4) |
+| 4b | Bring the Module 3 vector retrieval and storage MCP servers into this repository; log human approvals | 4 | Done 2026-12-03 in code and tests; ground-truth re-run in this repo pending (model download only) |
 | 5 | Fix HO-07 (harness project-manager definition versus agent file) so the five-role path runs; restore a working holdout runner (`eval/run_holdout.py`) | 2 | To do |
 | 6 | Full end-to-end run and holdout run with costs recorded | 2, 5 | To do |
 | 7 | Tool-evolution drill, using the evaluation harness to catch regressions | 6 | To do |

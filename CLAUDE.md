@@ -182,6 +182,13 @@ the criteria. If it does not, apply the branching logic below.
   any code is written.
 - Before the project-manager updates the ticket: pause for human confirmation,
   since changing the shared ticket is a consequential, outward-facing action.
+- Every checkpoint decision is recorded, not only asked: the human records it
+  with `python scripts/record_approval.py record --checkpoint <plan_approval|ticket_update>
+  --run-id <run> --decision <approved|rejected|changed> --approver <role label>`.
+  Continue past a checkpoint only when that run's latest decision is "approved"
+  (`scripts/record_approval.py check` exits 0). "rejected" or "changed" means stop
+  and return to the human. You cannot record a decision yourself: `logs/` is a
+  protected path for file_write.
 
 ### Output
 Write a final summary (what was built, review outcome, test outcome, ticket

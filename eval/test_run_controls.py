@@ -206,6 +206,14 @@ def test_retries_are_capped():
 
 # --- wired into the orchestrator -------------------------------------------------
 
+@pytest.fixture(autouse=True)
+def _approval_log_in_tmp(tmp_path, monkeypatch):
+    # Human checkpoints (eval/human_approval.py) write a log line; keep it out of the
+    # repo (CI mounts the workspace read-only) and use the default mode (off -> skipped).
+    monkeypatch.setenv("HUMAN_APPROVAL_LOG", str(tmp_path / "human-approvals.jsonl"))
+    monkeypatch.delenv("HUMAN_APPROVAL_MODE", raising=False)
+
+
 def _run(tmp_path, client, budget=None, path=("planner", "tester")):
     out = tmp_path / "RUN-test.json"
     transcript = orchestrator.run_orchestrator(

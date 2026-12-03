@@ -87,9 +87,34 @@ def authorize(tool_name: str, role: str) -> None:
 
 def safe_path(path: str) -> Path:
     candidate = (ROOT / path).resolve()
-    if not str(candidate).startswith(str(ROOT)):
+    if candidate != ROOT and ROOT not in candidate.parents:
         raise ValueError(f"Path escapes the project root: {path}")
     return candidate
+
+
+# Capstone step 4b: no agent may write evidence or the rules that govern it. Without
+# this, any role granted file_write (implementer, orchestrator) could append a fake
+# line to logs/human-approvals.jsonl or widen its own allow-list. Changes to these
+# paths go through a human pull request and the CI governed-file check instead.
+PROTECTED_WRITE_PREFIXES = (
+    "logs/",                       # audit logs and human-approval log
+    ".git/",
+    ".github/",                    # CI gates
+    ".claude/",                    # agent definitions and grants
+    "mcp/roles.allowlist.json",    # this server's allow-list
+    "mcp-servers/",                # storage/retrieval servers and their allow-lists
+    "docs/governance-policy.md",
+    ".eval-artifacts/",            # recorded run evidence
+)
+
+
+def protected_reason(target: Path) -> str | None:
+    """Return the protected prefix a resolved path falls under, or None if writable."""
+    relative = target.relative_to(ROOT).as_posix()
+    for prefix in PROTECTED_WRITE_PREFIXES:
+        if relative == prefix.rstrip("/") or relative.startswith(prefix):
+            return prefix
+    return None
 
 
 @mcp.tool()
@@ -107,6 +132,13 @@ def file_write(role: str, path: str, content: str) -> str:
     """Write a UTF-8 text file under the project root."""
     authorize("file_write", role)
     target = safe_path(path)
+    prefix = protected_reason(target)
+    if prefix:
+        _record("protected_path_denied", "file_write", role, f"write to protected path '{prefix}'")
+        raise PermissionError(
+            f"Authorization error: '{path}' is under protected path '{prefix}'. "
+            "Evidence and governance files change only through a reviewed pull request."
+        )
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(content, encoding="utf-8")
     return f"Wrote {path} ({len(content)} bytes)."
