@@ -1,0 +1,5 @@
+{
+  "_comment": "Which entry_type values each role may create with write_entry. A role that holds write_entry but writes a type not listed here is refused with authorization_denied and audited. Added after capstone run E2E-01, where the implementer wrote review, test-report and ticket-status entries (other roles' work). Policy: docs/governance-policy.md.",
+  "implementer": ["decision"],
+  "orchestrator": ["decision", "plan", "handoff", "run-summary"]
+}
