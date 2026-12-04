@@ -78,6 +78,18 @@ GRANT_MAP: dict[str, list[str]] = {
     "tester": ["read_entry", "list_entries", "retrieve"],
 }
 
+# The harness itself acts as "orchestrator" for store housekeeping. Its grant mirrors
+# mcp-servers/storage/allow-list.json (the only role that may delete_entry).
+ORCHESTRATOR_TOOLS: list[str] = ["write_entry", "read_entry", "list_entries",
+                                 "update_entry", "delete_entry", "retrieve"]
+
+
+def granted_tools(role: str) -> list[str]:
+    """Tools a role may call. Unknown roles get nothing (deny by default)."""
+    if role == "orchestrator":
+        return ORCHESTRATOR_TOOLS
+    return GRANT_MAP.get(role, [])
+
 # ── Anthropic tool schemas ────────────────────────────────────────────────────
 
 ALL_TOOL_SCHEMAS: dict[str, dict] = {
@@ -471,7 +483,26 @@ def execute_tool(
     project_id: str,
     audit_entries: list,
 ) -> tuple[dict, dict]:
-    """Run a simulated tool and return (result, transcript_event)."""
+    """Run a simulated tool and return (result, transcript_event).
+
+    The grant check runs first, before any handler. GRANT_MAP also decides which tool
+    schemas a role is shown, but a model can still emit a tool_use for a tool it was
+    not offered; without this gate that call would reach the handler (PR #25 review).
+    """
+    if tool_name not in granted_tools(role):
+        reason = f"role '{role}' is not granted '{tool_name}'"
+        audit_entries.append({
+            "timestamp": _utc_now(),
+            "operation": "authorization_denied",  # not a write: writes are counted by the checks
+            "attempted_operation": tool_name,
+            "project_id": inputs.get("project_id") if isinstance(inputs, dict) else None,
+            "reason": reason,
+            "calling_role": role,
+        })
+        result = {"error": (f"authorization_denied: {reason}. See docs/governance-policy.md; "
+                            "report the need in your handoff instead.")}
+        return result, {"type": "tool_call", "role": role, "tool": tool_name, "result": result}
+
     if tool_name == "retrieve":
         result = _real_retrieve(inputs, role) if _retrieval_backend == "real" else _sim_retrieve(inputs)
     elif tool_name == "write_entry":

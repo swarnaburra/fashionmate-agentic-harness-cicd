@@ -136,3 +136,40 @@ def test_sim_store_denies_roles_without_a_scope():
     audit: list = []
     result = orchestrator._sim_write_entry(_entry(), "project_manager", audit)
     assert result["error"].startswith("authorization_denied")
+
+
+# --- grant gate in execute_tool (PR #25 advisory review) ---------------------------
+# GRANT_MAP decides which tool schemas a role is shown; execute_tool must also refuse a
+# tool_use for a tool the role was never granted, before any handler runs.
+
+@pytest.mark.parametrize("role, tool, inputs", [
+    ("implementer", "delete_entry", {"project_id": "proj-csv", "entry_id": "e-1"}),
+    ("reviewer", "delete_entry", {"project_id": "proj-csv", "entry_id": "e-1"}),
+    ("project_manager", "write_entry", _entry()),
+    ("tester", "update_entry", {"project_id": "proj-csv", "entry_id": "e-1", "content": "x"}),
+    ("planner", "write_entry", _entry()),
+    ("unknown_role", "read_entry", {"project_id": "proj-csv", "entry_id": "e-1"}),
+])
+def test_execute_tool_refuses_ungranted_tools_before_any_handler(role, tool, inputs):
+    audit: list = []
+    before = dict(orchestrator._entry_store)
+    result, event = orchestrator.execute_tool(tool, inputs, role, "proj-csv", audit)
+    assert result["error"].startswith("authorization_denied")
+    assert event["result"] is result
+    assert orchestrator._entry_store == before, "a denied call must not touch the store"
+    assert len(audit) == 1 and audit[0]["operation"] == "authorization_denied"
+    assert audit[0]["attempted_operation"] == tool and audit[0]["calling_role"] == role
+
+
+def test_execute_tool_still_runs_granted_tools():
+    audit: list = []
+    result, _ = orchestrator.execute_tool("write_entry", _entry(), "implementer", "proj-csv", audit)
+    assert "entry_id" in result and audit[-1]["operation"] == "write_entry"
+
+
+def test_only_the_orchestrator_may_delete():
+    holders = [r for r in list(orchestrator.GRANT_MAP) + ["orchestrator"]
+               if "delete_entry" in orchestrator.granted_tools(r)]
+    assert holders == ["orchestrator"]
+    deleters = json.loads(ALLOW_LIST.read_text(encoding="utf-8"))["delete_entry"]
+    assert deleters == ["orchestrator"], "harness grant must mirror the storage allow-list"
