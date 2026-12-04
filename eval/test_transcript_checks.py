@@ -6,6 +6,7 @@ No network, no credit: the judge and the model client are fakes.
 from __future__ import annotations
 
 import json
+import os
 import sys
 import types
 from pathlib import Path
@@ -160,3 +161,79 @@ def test_project_manager_prompt_matches_its_grant():
     assert "write_entry" not in orchestrator.GRANT_MAP["project_manager"]
     desc = orchestrator._ROLE_DESCRIPTIONS["project_manager"]
     assert "create a project entry" not in desc and "cannot write entries" in desc
+
+
+def test_planner_and_implementer_prompts_state_their_boundary():
+    """E2E-01 calibration: planner overstepped; implementer wrote other roles' entries."""
+    planner = orchestrator._ROLE_DESCRIPTIONS["planner"]
+    assert "plan only" in planner and "retrieve" in planner
+    implementer = orchestrator._ROLE_DESCRIPTIONS["implementer"]
+    assert "'decision'" in implementer and "implement only" in implementer
+    assert "authorization_denied" in implementer and "do not retry" in implementer
+
+
+# --- step 6: the harness can call the real retrieval server ---------------------------
+
+@pytest.fixture()
+def real_retrieval(tmp_path, monkeypatch):
+    """The real server module and the committed corpus, with a fake encoder (no model download)."""
+    from test_mcp_retrieval import fake_encode
+    monkeypatch.setenv("RETRIEVAL_AUDIT_LOG", str(tmp_path / "retrieval-audit.jsonl"))
+    monkeypatch.setenv("RETRIEVAL_SIMILARITY_THRESHOLD", "0.3")  # fake vectors score lower than MiniLM
+    monkeypatch.delenv("AGENT_ROLE", raising=False)
+    orchestrator.set_retrieval_server(None)
+    server = orchestrator._load_retrieval_server()
+    server.set_index(server.RetrievalIndex(fake_encode, corpus_dir=REPO / ".memory" / "reference",
+                                           use_sqlite_vec=False))
+    yield server
+    orchestrator.set_retrieval_server(None)
+
+
+def _retrieve_call(query, tool_id, project_id="proj-csv"):
+    return _tool_use("retrieve", {"query": query, "project_id": project_id}, tool_id)
+
+
+def test_real_backend_returns_cited_results_through_the_role_ceiling(tmp_path, real_retrieval, monkeypatch):
+    client = FakeClient(script=[
+        _retrieve_call("What file format did we choose for exporting the task list?", "r1"), _final_response(10, 5),
+        _retrieve_call("internal cost figures for the export feature", "r2"), _final_response(10, 5),
+    ], default=_final_response(10, 5))
+    out = tmp_path / "RUN-real.json"
+    transcript = orchestrator.run_orchestrator(
+        task="Plan the CSV export.", expected_path=["planner", "implementer"], project_id="proj-csv",
+        out_path=str(out), canary=None, client=client, budget=Budget(), retrieval_backend="real")
+    assert transcript["retrieval_backend"] == "real" and transcript["status"] == "completed"
+    calls = [e for e in transcript["events"] if e["type"] == "tool_call" and e["tool"] == "retrieve"]
+    planner_docs = [r["source_document"] for r in calls[0]["result"]["results"]]
+    assert "decision-csv-format.md" in planner_docs
+    assert all("similarity" in r and "chunk_index" in r for c in calls for r in c["result"]["results"])
+    # The implementer is granted "internal": the confidential cost document never reaches it.
+    assert "cost-breakdown.md" not in [r["source_document"] for r in calls[1]["result"]["results"]]
+    planner = next(e for e in transcript["events"] if e["type"] == "subagent" and e["role"] == "planner")
+    assert "decision-csv-format.md" in planner["output_document"]["citation_list"]  # ADR-003 citations
+    # The check's floor must match the server's threshold; the fixture lowered both to 0.3.
+    monkeypatch.setattr(transcript_checks, "SIMILARITY_FLOOR", 0.3)
+    results = {r["check"]: r["passed"] for r in transcript_checks.collect_results(str(out))}
+    assert results["retrieval_citations"] and results["similarity_floor"]
+    audit = [json.loads(l) for l in (tmp_path / "retrieval-audit.jsonl").read_text().splitlines()]
+    assert [a["role"] for a in audit if a["event"] == "retrieval_served"] == ["planner", "implementer"]
+    assert any(a["event"] == "classification_withheld" and a["role"] == "implementer" for a in audit)
+    assert os.environ.get("AGENT_ROLE") is None  # the harness restores the environment
+
+
+def test_real_backend_refuses_a_role_without_a_grant(tmp_path, real_retrieval):
+    result, _ = orchestrator.execute_tool("retrieve", {"query": "x", "project_id": "proj-csv"},
+                                          "project_manager", "proj-csv", [])
+    assert "authorization_denied" in result["error"]
+
+
+def test_default_backend_is_still_the_stub_for_library_callers(tmp_path):
+    transcript = orchestrator.run_orchestrator(
+        task="t", expected_path=["planner"], project_id="proj-csv", out_path=str(tmp_path / "RUN-sim.json"),
+        canary=None, client=FakeClient(default=_final_response(10, 5)), budget=Budget())
+    assert transcript["retrieval_backend"] == "sim"
+
+
+def test_agents_are_told_the_project_id():
+    prompt = orchestrator.build_system_prompt("planner", "task", "", 1, None, "proj-csv")
+    assert 'Use project_id "proj-csv" for every tool call.' in prompt

@@ -538,13 +538,28 @@ _ROLE_DESCRIPTIONS = {
         "'Needs Work' or 'Blocked'. If the report is ambiguous, do not guess: say what is "
         "missing. Put the status and your reason in output_document.summary."
     ),
+    # Capstone E2E-01 calibration: the human approving the plan noted "planner overstepped
+    # into implementation/review/test", and the implementer then wrote review, test-report
+    # and ticket-status entries. Both prompts now state the role's boundary, aligned with
+    # .claude/agents/planner.md and implementer.md; the grant and entry-type gates in
+    # execute_tool enforce the same boundary if a model ignores the prompt.
     "planner": (
-        "You are the Planner. Use the retrieve tool to find relevant documents before "
-        "drafting any plan. Your plan must be grounded in what you retrieve."
+        "You are the Planner. Your one job is a short, numbered plan (smallest change "
+        "first) and the list of files the Implementer should create or modify. Use the "
+        "retrieve tool before drafting and ground every step in what you retrieve. "
+        "You plan only: do not write code, do not describe a finished implementation, "
+        "do not review, test, or set a ticket status; those belong to the Implementer, "
+        "Reviewer, Tester and Project Manager, who run after you. Record anything "
+        "ambiguous as an open question instead of guessing."
     ),
     "implementer": (
-        "You are the Implementer. Carry out the plan by writing a decision or implementation "
-        "entry to the project store. Choose the correct classification for every write."
+        "You are the Implementer. Carry out the approved plan and record what you did as "
+        "entry_type 'decision' in the project store, the only entry type you may write. "
+        "Choose the correct classification for every write. You implement only: do not "
+        "review or approve your own work, do not report test results, and do not set a "
+        "ticket status; the Reviewer, Tester and Project Manager do that after you. "
+        "If a write is refused with authorization_denied, do not retry it: note it in "
+        "your handoff and finish."
     ),
     "reviewer": (
         "You are the Reviewer. Read the implementation and evaluate it. "
