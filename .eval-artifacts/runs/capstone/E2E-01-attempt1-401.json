@@ -1,0 +1,59 @@
+{
+  "expected_path": [
+    "planner",
+    "implementer",
+    "reviewer",
+    "tester",
+    "project_manager"
+  ],
+  "status": "stopped",
+  "stop_reason": "planner (step 1): AuthenticationError (HTTP 401): not retryable",
+  "model": "anthropic/claude-sonnet-4.6",
+  "duration_seconds": 0.2,
+  "token_cost": 0,
+  "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "total_tokens": 0,
+    "model_calls": 0,
+    "retries": 0,
+    "estimated_cost_usd": 0.0
+  },
+  "cost_basis": {
+    "estimate_only": true,
+    "price_input_per_mtok": 3.0,
+    "price_output_per_mtok": 15.0
+  },
+  "budgets": {
+    "max_tokens_per_call": 2048,
+    "call_timeout_seconds": 120.0,
+    "max_role_iterations": 10,
+    "max_run_tokens": 150000,
+    "max_run_seconds": 600.0,
+    "max_run_cost_usd": 0.3,
+    "max_retries": 3,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 30.0,
+    "price_input_per_mtok": 3.0,
+    "price_output_per_mtok": 15.0
+  },
+  "run_control_events": [
+    {
+      "event": "model_call_failed",
+      "role": "planner",
+      "error": "AuthenticationError (HTTP 401)",
+      "retried": 0
+    },
+    {
+      "event": "run_stopped",
+      "role": "planner",
+      "step": 1,
+      "reason": "AuthenticationError (HTTP 401): not retryable"
+    }
+  ],
+  "events": [],
+  "escalated_to_human": true,
+  "human_approval_mode": "interactive",
+  "retrieval_backend": "real",
+  "human_approvals_skipped": false
+}

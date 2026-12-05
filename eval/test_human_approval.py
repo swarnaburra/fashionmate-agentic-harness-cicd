@@ -163,6 +163,27 @@ def _orchestrate(tmp_path, decider, path=("planner", "implementer", "tester")):
     )
 
 
+def test_review_time_at_a_checkpoint_does_not_spend_the_time_budget(tmp_path, _log):
+    """E2E-03: a ~27-minute plan review used up the 600 s budget before the implementer ran."""
+    import time as _time
+    from test_run_controls import FakeClient, _final_response, orchestrator
+    from run_controls import Budget
+
+    def slow_reviewer(checkpoint, run_id, summary):
+        _time.sleep(0.6)  # longer than the whole agent time budget below
+        return "approved", "engineering-lead", "read carefully"
+
+    transcript = orchestrator.run_orchestrator(
+        task="Export tasks to CSV.", expected_path=["planner", "implementer", "tester"],
+        project_id="proj-csv", out_path=str(tmp_path / "RUN-slow-review.json"), canary=None,
+        client=FakeClient(default=_final_response(10, 5)), budget=Budget(max_run_seconds=0.5),
+        approve=slow_reviewer,
+    )
+    assert transcript["status"] == "completed", transcript.get("stop_reason")
+    assert transcript["usage"]["human_wait_seconds"] >= 0.6
+    assert any(e["event"] == "human_wait" for e in transcript["run_control_events"])
+
+
 def test_rejected_plan_stops_the_run_before_the_implementer(tmp_path, _log):
     transcript = _orchestrate(tmp_path, lambda c, r, s: ("rejected", "engineering-lead", "scope too wide"))
     assert transcript["status"] == "stopped" and transcript["escalated_to_human"] is True

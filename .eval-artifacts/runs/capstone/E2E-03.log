@@ -1,0 +1,1 @@
+{"timestamp": "2026-12-04T23:34:15.731450+00:00", "operation": "read_entry", "project_id": "proj-csv", "entry_id": "fake-001", "classification": "internal", "calling_role": "planner"}

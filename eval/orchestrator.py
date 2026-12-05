@@ -803,7 +803,8 @@ def run_orchestrator(
             last = next((e for e in reversed(transcript_events) if e.get("type") == "subagent"), {})
             summary = (f"From {last.get('role', 'previous role')}:\n{handoff}\n\n"
                        f"{(last.get('output_document') or {}).get('summary', '')}")
-            decision = human_approval.gate(checkpoint, run_id, summary, approve)
+            with meter.human_wait():  # review time does not spend the agents' time budget
+                decision = human_approval.gate(checkpoint, run_id, summary, approve)
             transcript_events.append({"type": "human_approval", "step": step, "before_role": role, **decision})
             print(f"  Human checkpoint {checkpoint}: {decision['decision']} ({decision['approver']})", flush=True)
             if not human_approval.allowed(decision):

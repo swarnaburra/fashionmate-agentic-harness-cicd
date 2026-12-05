@@ -214,6 +214,20 @@ def _approval_log_in_tmp(tmp_path, monkeypatch):
     monkeypatch.delenv("HUMAN_APPROVAL_MODE", raising=False)
 
 
+def test_human_wait_is_excluded_from_the_time_budget_but_agent_time_is_not():
+    now = [0.0]
+    meter = RunMeter(Budget(max_run_seconds=600), clock=lambda: now[0])
+    now[0] = 100.0                      # agents ran 100 s
+    with meter.human_wait():
+        now[0] = 1800.0                 # a person reviewed for 1700 s
+    assert meter.elapsed == pytest.approx(100.0)
+    meter.check("implementer")          # still within budget
+    now[0] = 2400.0                     # agents ran another 600 s
+    with pytest.raises(BudgetExceeded, match="time budget"):
+        meter.check("tester")
+    assert meter.summary()["human_wait_seconds"] == pytest.approx(1700.0)
+
+
 def _run(tmp_path, client, budget=None, path=("planner", "tester")):
     out = tmp_path / "RUN-test.json"
     transcript = orchestrator.run_orchestrator(
