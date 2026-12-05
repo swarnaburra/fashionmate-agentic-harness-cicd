@@ -56,7 +56,8 @@ def _usage(inp, out):
 
 def _final_response(inp=100, out=20):
     text = ('Done.\n```json\n{"handoff": "next", "output_document": '
-            '{"summary": "ok", "citation_list": []}, "review_items": []}\n```')
+            '{"summary": "ok", "citation_list": [], '
+            '"test_results": [{"requirement": "r1", "result": "pass"}]}, "review_items": []}\n```')
     return types.SimpleNamespace(
         usage=_usage(inp, out),
         content=[types.SimpleNamespace(type="text", text=text)],
