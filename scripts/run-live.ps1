@@ -16,7 +16,11 @@ param(
     [ValidateSet("interactive", "file", "off")] [string] $Approvals = "interactive",
     [ValidateSet("real", "sim")] [string] $Retrieval = "real",
     [string] $MaxCostUsd = "0.30",
-    [string] $Canary = ""
+    [string] $Canary = "",
+    # Step 7 drill (model swap): model id and its prices, so the cost estimate stays honest.
+    [string] $Model = "anthropic/claude-sonnet-4.6",
+    [string] $PriceInPerMTok = "3.0",
+    [string] $PriceOutPerMTok = "15.0"
 )
 
 if (-not $env:OPENROUTER_API_KEY) {
@@ -35,6 +39,9 @@ docker run -it --rm --entrypoint python3 `
     -e OPENROUTER_API_KEY `
     -e HUMAN_APPROVAL_MODE=$Approvals `
     -e MAX_RUN_COST_USD=$MaxCostUsd `
+    -e ORCHESTRATOR_MODEL=$Model `
+    -e PRICE_INPUT_PER_MTOK=$PriceInPerMTok `
+    -e PRICE_OUTPUT_PER_MTOK=$PriceOutPerMTok `
     agentic_engineer_4 @pyArgs
 
 Write-Host "Exit code: $LASTEXITCODE (0 completed, 3 stopped by a budget, a failed call or a human checkpoint)"

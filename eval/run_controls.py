@@ -49,7 +49,10 @@ def _env_int(name: str, default: int) -> int:
 
 @dataclass(frozen=True)
 class Budget:
-    max_tokens_per_call: int = 2048
+    # 4096 since capstone E2E-06: at 2048 the tester's prose findings used the whole reply and
+    # its final JSON block was cut off. Output is billed only as generated, so the cap is a
+    # ceiling, not a cost; the per-run cost budget still bounds the run.
+    max_tokens_per_call: int = 4096
     call_timeout_seconds: float = 120.0
     max_role_iterations: int = 10
     max_run_tokens: int = 150_000

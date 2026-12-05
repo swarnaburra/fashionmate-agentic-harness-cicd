@@ -89,9 +89,35 @@ def test_same_phase_failing_twice_halts_and_escalates(tmp_path):
     assert any(e["event"] == "gate_halt" for e in t["run_control_events"])
 
 
-def test_tester_with_no_results_fails_closed(tmp_path):
-    t = _run(tmp_path, [PASS, NO_RESULTS, PASS, NO_RESULTS])
+def test_tester_with_no_results_halts_without_blaming_the_implementer(tmp_path):
+    """E2E-06: a tester that gives no verdict is not the implementer's to fix."""
+    t = _run(tmp_path, [PASS, NO_RESULTS])
     assert t["status"] == "stopped" and "no test_results" in t["stop_reason"]
+    assert "not the implementer's to fix" in t["stop_reason"]
+    assert _roles(t) == [("implementer", 0), ("tester", 0)]  # no pointless loop-back
+    assert not any(e["event"] == "loop_back" for e in t["run_control_events"])
+
+
+def _prose(text="I have checked every requirement. Let me systematically compare..."):
+    return types.SimpleNamespace(usage=_usage(10, 5), stop_reason="max_tokens",
+                                 content=[types.SimpleNamespace(type="text", text=text)])
+
+
+def test_cut_off_final_json_is_repaired_by_asking_the_same_role_once(tmp_path):
+    # tester's reply is prose with no JSON block (cut off); the repair call returns the block
+    t = _run(tmp_path, [PASS, _prose(), PASS])
+    assert t["status"] == "completed", t.get("stop_reason")
+    tester = [e for e in t["events"] if e["type"] == "subagent" and e["role"] == "tester"][0]
+    assert tester["usage"]["format_repair"] is True and tester["usage"]["model_calls"] == 2
+    assert tester["output_document"]["test_results"][0]["result"] == "pass"
+    assert any(e["event"] == "format_repair" for e in t["run_control_events"])
+
+
+def test_repair_is_attempted_only_once(tmp_path):
+    t = _run(tmp_path, [PASS, _prose(), _prose("still no json")])
+    assert t["status"] == "stopped" and "no test_results" in t["stop_reason"]
+    tester = [e for e in t["events"] if e["type"] == "subagent" and e["role"] == "tester"][0]
+    assert tester["usage"]["model_calls"] == 2
 
 
 def test_reviewer_with_more_than_three_issues_loops_back(tmp_path):
@@ -109,6 +135,14 @@ def test_reviewer_with_three_issues_does_not_loop(tmp_path):
 def test_gate_failure_with_no_implementer_to_loop_to_halts(tmp_path):
     t = _run(tmp_path, [PASS, FAIL], path=("planner", "tester"))
     assert t["status"] == "stopped" and "no implementer precedes it" in t["stop_reason"]
+
+
+def test_live_run_without_a_key_fails_before_any_model_call(tmp_path, monkeypatch):
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    with pytest.raises(RuntimeError, match="OPENROUTER_API_KEY is not set"):
+        orchestrator.run_orchestrator(task="t", expected_path=["planner"], project_id="proj-csv",
+                                      out_path=str(tmp_path / "RUN-nokey.json"), canary=None)
+    assert not (tmp_path / "RUN-nokey.json").exists()
 
 
 # --- transcript checks treat loop re-runs correctly --------------------------------
