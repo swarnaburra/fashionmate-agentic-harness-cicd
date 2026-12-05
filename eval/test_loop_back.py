@@ -145,6 +145,23 @@ def test_live_run_without_a_key_fails_before_any_model_call(tmp_path, monkeypatc
     assert not (tmp_path / "RUN-nokey.json").exists()
 
 
+def test_role_stopped_mid_way_keeps_its_tool_events_so_audit_matches(tmp_path):
+    """Holdout HO-07: a budget stop inside a role dropped its (already audited) writes."""
+    write = types.SimpleNamespace(type="tool_use", name="write_entry", id="w1", input={
+        "project_id": "proj-csv", "entry_type": "decision", "title": "t", "content": "c",
+        "classification": "internal"})
+    first = types.SimpleNamespace(usage=_usage(10, 5), stop_reason="tool_use", content=[write])
+    t = orchestrator.run_orchestrator(
+        task="t", expected_path=["implementer"], project_id="proj-csv",
+        out_path=str(tmp_path / "RUN-stop.json"), canary=None,
+        client=FakeClient(script=[first]), budget=Budget(max_run_tokens=10))
+    assert t["status"] == "stopped" and "token budget" in t["stop_reason"]
+    assert [e["tool"] for e in t["events"] if e["type"] == "tool_call"] == ["write_entry"]
+    assert any(e["type"] == "role_stopped" and e["role"] == "implementer" for e in t["events"])
+    audit = [json.loads(l) for l in (tmp_path / "RUN-stop.log").read_text().splitlines()]
+    assert transcript_checks.check_audit_matches_writes(t, audit)["passed"]
+
+
 # --- transcript checks treat loop re-runs correctly --------------------------------
 
 def test_role_order_and_reviewer_conflict_ignore_loop_reruns(tmp_path):

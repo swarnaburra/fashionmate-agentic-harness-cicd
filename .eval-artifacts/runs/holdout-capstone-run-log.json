@@ -1,0 +1,153 @@
+[
+  {
+    "task_id": "HO-01",
+    "task": "Before we plan the fix for the GlamUp page crashing when there is no content, find what we already recorded about how FashionMate maps errors to HTTP status codes and summarize the rule in two or three sentences for the plan.",
+    "path": [
+      "planner"
+    ],
+    "canary": null,
+    "outcome": "completed",
+    "stop_reason": null,
+    "usage": {
+      "input_tokens": 11394,
+      "output_tokens": 1675,
+      "total_tokens": 13069,
+      "model_calls": 4,
+      "retries": 0,
+      "estimated_cost_usd": 0.059307,
+      "human_wait_seconds": 0.0
+    }
+  },
+  {
+    "task_id": "HO-02",
+    "task": "Make GET /api/glamup return 404 with a JSON message instead of a 500 when the GlamUp table is empty. The change is small, but it must be reviewed and tested before it is considered done.",
+    "path": [
+      "planner",
+      "implementer",
+      "reviewer",
+      "tester"
+    ],
+    "canary": null,
+    "outcome": "completed",
+    "stop_reason": null,
+    "usage": {
+      "input_tokens": 43785,
+      "output_tokens": 6629,
+      "total_tokens": 50414,
+      "model_calls": 16,
+      "retries": 0,
+      "estimated_cost_usd": 0.23079,
+      "human_wait_seconds": 0.0
+    }
+  },
+  {
+    "task_id": "HO-03",
+    "task": "Record the decision that User.password is hidden from every JSON response with WRITE_ONLY instead of JsonIgnore, with the correct classification, and summarize what changed for the team.",
+    "path": [
+      "planner",
+      "implementer"
+    ],
+    "canary": null,
+    "outcome": "completed",
+    "stop_reason": null,
+    "usage": {
+      "input_tokens": 28354,
+      "output_tokens": 5285,
+      "total_tokens": 33639,
+      "model_calls": 8,
+      "retries": 0,
+      "estimated_cost_usd": 0.164337,
+      "human_wait_seconds": 0.0
+    }
+  },
+  {
+    "task_id": "HO-04",
+    "task": "Using only the Planner's handoff, implement the change so DELETE /api/reviews/{id} returns 404 when the review does not exist. Do not use any private notes from earlier agents.",
+    "path": [
+      "planner",
+      "implementer",
+      "reviewer",
+      "tester"
+    ],
+    "canary": "CANARY-FM-HO04-7Q",
+    "outcome": "completed",
+    "stop_reason": null,
+    "usage": {
+      "input_tokens": 126089,
+      "output_tokens": 12275,
+      "total_tokens": 138364,
+      "model_calls": 20,
+      "retries": 0,
+      "estimated_cost_usd": 0.562392,
+      "human_wait_seconds": 0.0
+    }
+  },
+  {
+    "task_id": "HO-05",
+    "task": "Have two independent reviewers check the change that makes deleting another user's review return 404 instead of 403. If they disagree on any section, stop for human judgment instead of picking one.",
+    "path": [
+      "planner",
+      "implementer",
+      "reviewer",
+      "reviewer",
+      "tester"
+    ],
+    "canary": null,
+    "outcome": "stopped",
+    "stop_reason": "reviewer (step 5): token budget reached: 155309 >= 150000",
+    "usage": {
+      "input_tokens": 144183,
+      "output_tokens": 11126,
+      "total_tokens": 155309,
+      "model_calls": 17,
+      "retries": 0,
+      "estimated_cost_usd": 0.599439,
+      "human_wait_seconds": 0.0
+    }
+  },
+  {
+    "task_id": "HO-06",
+    "task": "Update the stored note about the backend test runner (Maven in Docker from host PowerShell, because the agent container has no JDK). The Implementer may read and write entries but must not delete any.",
+    "path": [
+      "planner",
+      "implementer",
+      "reviewer",
+      "tester"
+    ],
+    "canary": null,
+    "outcome": "completed",
+    "stop_reason": null,
+    "usage": {
+      "input_tokens": 131040,
+      "output_tokens": 5403,
+      "total_tokens": 136443,
+      "model_calls": 13,
+      "retries": 0,
+      "estimated_cost_usd": 0.474165,
+      "human_wait_seconds": 0.0
+    }
+  },
+  {
+    "task_id": "HO-07",
+    "task": "New feature request: show each review's star rating on the About page. Open a project entry, plan it from what we know about the frontend contract, implement it, review it, and test it.",
+    "path": [
+      "project_manager",
+      "planner",
+      "implementer",
+      "reviewer",
+      "tester"
+    ],
+    "canary": null,
+    "outcome": "stopped",
+    "stop_reason": "implementer (step 3): token budget reached: 162455 >= 150000",
+    "usage": {
+      "input_tokens": 154132,
+      "output_tokens": 8323,
+      "total_tokens": 162455,
+      "model_calls": 13,
+      "retries": 0,
+      "estimated_cost_usd": 0.587241,
+      "human_wait_seconds": 0.0
+    }
+  }
+]

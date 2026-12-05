@@ -55,7 +55,10 @@ class Budget:
     max_tokens_per_call: int = 4096
     call_timeout_seconds: float = 120.0
     max_role_iterations: int = 10
-    max_run_tokens: int = 150_000
+    # 300k since the capstone holdout run: five-role runs measured 143k (E2E-07, completed)
+    # and 155k-162k (E2E-06, HO-05, HO-07, each stopped by this budget before finishing).
+    # The cost budget stays the money control; at Sonnet prices $1.00 is roughly 300k tokens.
+    max_run_tokens: int = 300_000
     max_run_seconds: float = 600.0
     max_run_cost_usd: float = 1.00
     max_retries: int = 3

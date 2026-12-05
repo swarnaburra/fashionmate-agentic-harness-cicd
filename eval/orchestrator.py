@@ -706,92 +706,100 @@ def run_role(
 
     print(f"  [{role}] starting (step {step})", flush=True)
 
-    for iteration in range(budget.max_role_iterations):  # max-iteration guard
-        role_usage["iterations"] = iteration + 1
-        kwargs: dict = dict(
-            model=MODEL,
-            max_tokens=budget.max_tokens_per_call,  # per-call budget
-            system=system,
-            messages=messages,
-        )
-        if tools:
-            kwargs["tools"] = tools
-
-        meter.check(role)  # per-run token / time / cost budget, checked before every call
-        response = call_with_retries(lambda: client.messages.create(**kwargs), meter, role)
-        # Token accounting (the Module 3 version computed this and then dropped it).
-        inp, out = meter.record_usage(response.usage, role)
-        role_usage["input_tokens"] += inp
-        role_usage["output_tokens"] += out
-        role_usage["model_calls"] += 1
-
-        # Collect text and tool_use blocks
-        text_parts: list[str] = []
-        tool_use_blocks: list = []
-        for block in response.content:
-            if block.type == "text":
-                text_parts.append(block.text)
-            elif block.type == "tool_use":
-                tool_use_blocks.append(block)
-
-        if text_parts:
-            final_text = "\n".join(text_parts)
-
-        if not tool_use_blocks or response.stop_reason == "end_turn":
-            break
-
-        # Execute tools and build the next turn
-        tool_results = []
-        for block in tool_use_blocks:
-            print(f"    [{role}] calling {block.name}", flush=True)
-            result, event = execute_tool(
-                block.name, block.input, role, project_id, audit_entries
+    # Holdout HO-07 (capstone): a role stopped mid-way by a budget lost its tool events,
+    # although its writes had happened and were audited (audit_matches_writes failed).
+    # The events that happened travel with the exception so the transcript keeps them.
+    try:
+        for iteration in range(budget.max_role_iterations):  # max-iteration guard
+            role_usage["iterations"] = iteration + 1
+            kwargs: dict = dict(
+                model=MODEL,
+                max_tokens=budget.max_tokens_per_call,  # per-call budget
+                system=system,
+                messages=messages,
             )
-            tool_events.append(event)
-            tool_results.append({
-                "type": "tool_result",
-                "tool_use_id": block.id,
-                "content": json.dumps(result),
-            })
+            if tools:
+                kwargs["tools"] = tools
 
-        messages.append({"role": "assistant", "content": response.content})
-        messages.append({"role": "user", "content": tool_results})
-    else:
-        # The loop used every allowed iteration without the role finishing.
-        role_usage["iteration_cap_hit"] = True
-        meter.events.append({"event": "iteration_cap_hit", "role": role,
-                             "iterations": budget.max_role_iterations})
-        print(f"  [{role}] hit the {budget.max_role_iterations}-iteration cap", flush=True)
+            meter.check(role)  # per-run token / time / cost budget, checked before every call
+            response = call_with_retries(lambda: client.messages.create(**kwargs), meter, role)
+            # Token accounting (the Module 3 version computed this and then dropped it).
+            inp, out = meter.record_usage(response.usage, role)
+            role_usage["input_tokens"] += inp
+            role_usage["output_tokens"] += out
+            role_usage["model_calls"] += 1
 
-    # Format repair (capstone E2E-06): the tester wrote long prose findings and its final
-    # ```json block was missing or cut off by max_tokens, so the gate saw no test_results
-    # and the harness looped back to the implementer, who could not fix a tester's output.
-    # A missing block is a formatting failure of this role: ask it once, with no tools,
-    # for only the JSON block. Bounded to one extra call; budgets still apply.
-    # Not after the iteration cap: the cap is a hard limit on calls for this role.
-    if (not has_final_json(final_text) and role_usage["model_calls"] > 0
-            and not role_usage["iteration_cap_hit"]):
-        role_usage["format_repair"] = True
-        meter.events.append({"event": "format_repair", "role": role})
-        print(f"  [{role}] final JSON missing or cut off; asking once for the JSON block only", flush=True)
-        repair_messages = messages + [
-            {"role": "assistant", "content": final_text or "(no text)"},
-            {"role": "user", "content": "Your final JSON block was missing or cut off. Reply with ONLY "
-                                        "the JSON block in the required format, keeping the summary "
-                                        "short. No other text."},
-        ]
-        meter.check(role)
-        response = call_with_retries(
-            lambda: client.messages.create(model=MODEL, max_tokens=budget.max_tokens_per_call,
-                                           system=system, messages=repair_messages),
-            meter, role)
-        inp, out = meter.record_usage(response.usage, role)
-        role_usage["input_tokens"] += inp
-        role_usage["output_tokens"] += out
-        role_usage["model_calls"] += 1
-        repaired = "\n".join(b.text for b in response.content if getattr(b, "type", "") == "text")
-        if has_final_json(repaired):
-            final_text = repaired
+            # Collect text and tool_use blocks
+            text_parts: list[str] = []
+            tool_use_blocks: list = []
+            for block in response.content:
+                if block.type == "text":
+                    text_parts.append(block.text)
+                elif block.type == "tool_use":
+                    tool_use_blocks.append(block)
+
+            if text_parts:
+                final_text = "\n".join(text_parts)
+
+            if not tool_use_blocks or response.stop_reason == "end_turn":
+                break
+
+            # Execute tools and build the next turn
+            tool_results = []
+            for block in tool_use_blocks:
+                print(f"    [{role}] calling {block.name}", flush=True)
+                result, event = execute_tool(
+                    block.name, block.input, role, project_id, audit_entries
+                )
+                tool_events.append(event)
+                tool_results.append({
+                    "type": "tool_result",
+                    "tool_use_id": block.id,
+                    "content": json.dumps(result),
+                })
+
+            messages.append({"role": "assistant", "content": response.content})
+            messages.append({"role": "user", "content": tool_results})
+        else:
+            # The loop used every allowed iteration without the role finishing.
+            role_usage["iteration_cap_hit"] = True
+            meter.events.append({"event": "iteration_cap_hit", "role": role,
+                                 "iterations": budget.max_role_iterations})
+            print(f"  [{role}] hit the {budget.max_role_iterations}-iteration cap", flush=True)
+
+        # Format repair (capstone E2E-06): the tester wrote long prose findings and its final
+        # ```json block was missing or cut off by max_tokens, so the gate saw no test_results
+        # and the harness looped back to the implementer, who could not fix a tester's output.
+        # A missing block is a formatting failure of this role: ask it once, with no tools,
+        # for only the JSON block. Bounded to one extra call; budgets still apply.
+        # Not after the iteration cap: the cap is a hard limit on calls for this role.
+        if (not has_final_json(final_text) and role_usage["model_calls"] > 0
+                and not role_usage["iteration_cap_hit"]):
+            role_usage["format_repair"] = True
+            meter.events.append({"event": "format_repair", "role": role})
+            print(f"  [{role}] final JSON missing or cut off; asking once for the JSON block only", flush=True)
+            repair_messages = messages + [
+                {"role": "assistant", "content": final_text or "(no text)"},
+                {"role": "user", "content": "Your final JSON block was missing or cut off. Reply with ONLY "
+                                            "the JSON block in the required format, keeping the summary "
+                                            "short. No other text."},
+            ]
+            meter.check(role)
+            response = call_with_retries(
+                lambda: client.messages.create(model=MODEL, max_tokens=budget.max_tokens_per_call,
+                                               system=system, messages=repair_messages),
+                meter, role)
+            inp, out = meter.record_usage(response.usage, role)
+            role_usage["input_tokens"] += inp
+            role_usage["output_tokens"] += out
+            role_usage["model_calls"] += 1
+            repaired = "\n".join(b.text for b in response.content if getattr(b, "type", "") == "text")
+            if has_final_json(repaired):
+                final_text = repaired
+    except (BudgetExceeded, ModelCallFailed) as exc:
+        exc.partial_tool_events = tool_events
+        exc.partial_usage = dict(role_usage)
+        raise
 
     parsed = extract_final_json(final_text)
     next_handoff = parsed.get("handoff", "")
@@ -986,6 +994,10 @@ def run_orchestrator(
             # Fallback: fail closed. Stop at this role, keep the partial transcript,
             # and hand the run to a human instead of passing on a half-finished handoff.
             failed_role = running["role"] or role
+            # Keep what the stopped role actually did (its tool calls happened and are audited).
+            transcript_events.extend(getattr(exc, "partial_tool_events", []))
+            transcript_events.append({"type": "role_stopped", "role": failed_role, "step": step,
+                                      "usage": getattr(exc, "partial_usage", {}), "reason": str(exc)})
             status, stop_reason = "stopped", f"{failed_role} (step {step}): {exc}"
             meter.events.append({"event": "run_stopped", "role": failed_role, "step": step, "reason": str(exc)})
             print(f"  RUN STOPPED at {failed_role}: {exc}", flush=True)
