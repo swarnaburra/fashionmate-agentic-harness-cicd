@@ -263,3 +263,10 @@ Same task, path, project and retrieval backend as E2E-04/E2E-05; cap `-MaxCostUs
 - **Result:** stopped after the tester failed its gate twice (11 failing requirements, then 7 after one loop-back); $0.0209 against $0.5936 for E2E-07 (28x cheaper); no over-reach, no denials.
 - **Layer:** model capability, not harness. The Haiku implementer deferred decisions the corpus leaves open instead of deciding them; the Haiku reviewer passed the work (1 section rejected); the deterministic test gate and the halt rule stopped the run.
 - **Decision:** keep Sonnet 4.6 as the default; next experiment is a mixed configuration (cheaper planner and project manager). Rule added: a model change is a governed change, adopted only after a live run on the reference task passes all gates, plus the holdout set.
+
+## 2026-12-05: Live holdout (capstone step 6), two runs
+
+- **Run 1** (7 tasks, Module 3 conditions): deterministic 86/98, rubric 26/32 on the two clean tasks, 2/7 tasks pass both layers, $2.68 + $0.17 judge. **Run 2** (HO-05, HO-07 after fixes): HO-05 halted and escalated after its second reviewer failed twice; HO-07 ran all five roles for the first time (crashed in Module 3) and stopped on the token budget during its loop-back. Full tables: `docs/holdout-results.md`.
+- **Harness bug found:** a role stopped mid-way by a budget lost its tool events, so HO-07's three audited writes were missing from the transcript (`audit_matches_writes`). Fixed: the stopped role's tool events are kept, plus a `role_stopped` event. Test: `test_role_stopped_mid_way_keeps_its_tool_events_so_audit_matches`. Run 2: HO-07 passes the check.
+- **Budget recalibrated from measurement:** `max_run_tokens` 150,000 -> 300,000 (five-role runs measured 143k-162k before stopping or finishing). Cost cap unchanged as the money control.
+- **Baseline correction:** Module 3's 83/84 counted `cost` as passing on every task while `token_cost` was 0. The 40,000-token threshold was never checked against a working meter; it is reported as failing now and listed as an open risk (ADR-005), not changed after seeing these results.

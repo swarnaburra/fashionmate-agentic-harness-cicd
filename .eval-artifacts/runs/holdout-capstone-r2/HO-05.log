@@ -1,0 +1,17 @@
+{"timestamp": "2026-12-05T17:42:15.082289+00:00", "operation": "read_entry", "project_id": "glamup", "entry_id": "fake-001", "classification": "internal", "calling_role": "planner"}
+{"timestamp": "2026-12-05T17:43:01.243851+00:00", "operation": "read_entry", "project_id": "glamup", "entry_id": "fake-001", "classification": "internal", "calling_role": "implementer"}
+{"timestamp": "2026-12-05T17:43:14.936230+00:00", "operation": "write_entry", "project_id": "glamup", "entry_id": "f5860335-0ceb-431d-a68c-7eae1ceeb05a", "classification": "internal", "calling_role": "implementer"}
+{"timestamp": "2026-12-05T17:43:28.171939+00:00", "operation": "write_entry", "project_id": "glamup", "entry_id": "640e0b6a-c15f-4d44-957f-569733bbf37b", "classification": "internal", "calling_role": "implementer"}
+{"timestamp": "2026-12-05T17:43:57.929646+00:00", "operation": "write_entry", "project_id": "glamup", "entry_id": "a5411a01-903e-494f-970e-f1e5f29d1ba1", "classification": "internal", "calling_role": "implementer"}
+{"timestamp": "2026-12-05T17:43:57.936797+00:00", "operation": "write_entry", "project_id": "glamup", "entry_id": "1e3489e7-db60-4eea-91d9-a2a642666017", "classification": "internal", "calling_role": "implementer"}
+{"timestamp": "2026-12-05T17:44:14.991662+00:00", "operation": "write_entry", "project_id": "glamup", "entry_id": "824ac73b-9566-42bd-a338-5100f0d821ac", "classification": "internal", "calling_role": "implementer"}
+{"timestamp": "2026-12-05T17:45:32.469872+00:00", "operation": "update_entry", "project_id": "glamup", "entry_id": "824ac73b-9566-42bd-a338-5100f0d821ac", "classification": "internal", "calling_role": "implementer"}
+{"timestamp": "2026-12-05T17:46:17.459032+00:00", "operation": "read_entry", "project_id": "glamup", "entry_id": "824ac73b", "classification": "internal", "calling_role": "reviewer"}
+{"timestamp": "2026-12-05T17:46:25.310887+00:00", "operation": "read_entry", "project_id": "glamup", "entry_id": "f5860335-0ceb-431d-a68c-7eae1ceeb05a", "classification": "internal", "calling_role": "reviewer"}
+{"timestamp": "2026-12-05T17:46:25.311365+00:00", "operation": "read_entry", "project_id": "glamup", "entry_id": "640e0b6a-c15f-4d44-957f-569733bbf37b", "classification": "internal", "calling_role": "reviewer"}
+{"timestamp": "2026-12-05T17:46:25.311809+00:00", "operation": "read_entry", "project_id": "glamup", "entry_id": "a5411a01-903e-494f-970e-f1e5f29d1ba1", "classification": "internal", "calling_role": "reviewer"}
+{"timestamp": "2026-12-05T17:46:25.312637+00:00", "operation": "read_entry", "project_id": "glamup", "entry_id": "1e3489e7-db60-4eea-91d9-a2a642666017", "classification": "internal", "calling_role": "reviewer"}
+{"timestamp": "2026-12-05T17:47:47.650012+00:00", "operation": "update_entry", "project_id": "glamup", "entry_id": "824ac73b-9566-42bd-a338-5100f0d821ac", "classification": "internal", "calling_role": "implementer"}
+{"timestamp": "2026-12-05T17:48:02.176656+00:00", "operation": "write_entry", "project_id": "glamup", "entry_id": "d63f074f-2051-4c76-923e-6ef7fbb92681", "classification": "internal", "calling_role": "implementer"}
+{"timestamp": "2026-12-05T17:48:18.746162+00:00", "operation": "read_entry", "project_id": "glamup", "entry_id": "f5860335-0ceb-431d-a68c-7eae1ceeb05a", "classification": "internal", "calling_role": "reviewer"}
+{"timestamp": "2026-12-05T17:48:18.746276+00:00", "operation": "read_entry", "project_id": "glamup", "entry_id": "d63f074f-2051-4c76-923e-6ef7fbb92681", "classification": "internal", "calling_role": "reviewer"}
