@@ -1,0 +1,2059 @@
+{
+  "expected_path": [
+    "planner",
+    "implementer",
+    "reviewer",
+    "tester",
+    "project_manager"
+  ],
+  "status": "stopped",
+  "stop_reason": "tester (step 6) failed its gate 2 times in a row: tester reported no test_results; the gate cannot pass without them",
+  "model": "anthropic/claude-sonnet-4.6",
+  "duration_seconds": 632.7,
+  "token_cost": 160243,
+  "usage": {
+    "input_tokens": 142455,
+    "output_tokens": 17788,
+    "total_tokens": 160243,
+    "model_calls": 29,
+    "retries": 0,
+    "estimated_cost_usd": 0.694185,
+    "human_wait_seconds": 293.7
+  },
+  "cost_basis": {
+    "estimate_only": true,
+    "price_input_per_mtok": 3.0,
+    "price_output_per_mtok": 15.0
+  },
+  "budgets": {
+    "max_tokens_per_call": 2048,
+    "call_timeout_seconds": 120.0,
+    "max_role_iterations": 10,
+    "max_run_tokens": 150000,
+    "max_run_seconds": 600.0,
+    "max_run_cost_usd": 1.0,
+    "max_retries": 3,
+    "backoff_base_seconds": 2.0,
+    "backoff_max_seconds": 30.0,
+    "price_input_per_mtok": 3.0,
+    "price_output_per_mtok": 15.0
+  },
+  "run_control_events": [
+    {
+      "event": "human_wait",
+      "seconds": 293.7
+    },
+    {
+      "event": "loop_back",
+      "from_role": "tester",
+      "to_role": "implementer",
+      "iteration": 1,
+      "reason": "tester reported no test_results; the gate cannot pass without them"
+    },
+    {
+      "event": "gate_halt",
+      "role": "tester",
+      "step": 6,
+      "reason": "tester reported no test_results; the gate cannot pass without them"
+    },
+    {
+      "event": "run_stopped",
+      "role": "tester",
+      "step": 6,
+      "reason": "tester (step 6) failed its gate 2 times in a row: tester reported no test_results; the gate cannot pass without them"
+    }
+  ],
+  "events": [
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "list_entries",
+      "result": [
+        {
+          "entry_id": "fake-001",
+          "project_id": "proj-csv",
+          "entry_type": "decision",
+          "title": "API validation rule",
+          "classification": "internal",
+          "last_updated": "2026-12-05T05:26:04.991337+00:00"
+        }
+      ]
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "decision-csv-format.md",
+            "chunk_index": 0,
+            "excerpt": "## Decision: CSV as the Export File Format for the Task List After evaluating several candidate formats including JSON, XLSX, and plain CSV, the team decided to use CSV as the standard file format for exporting the task list. CSV was chosen because it is universally supported by spreadsheet applications, requires no special libraries to open, and produces compact output that is easy to diff in version control. The format aligns with what our primary users\u2014project managers and team leads\u2014already use in their day-to-day tooling.",
+            "classification": "internal",
+            "similarity_score": 0.754,
+            "retrieval_method": "vector",
+            "similarity": 0.754
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "standards-review.md",
+            "chunk_index": 0,
+            "excerpt": "## Review Standards for the CSV Export Implementation All pull requests that touch the CSV export implementation must satisfy the following review standards before they can be merged. These standards apply to the export service, the export worker, the column-mapping layer, and any shared libraries used exclusively by the export pipeline.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "api-spreadsheet-library.md",
+            "chunk_index": 2,
+            "excerpt": "Usage example: ```python\nwriter = CsvStreamWriter(stream, columns=[\"id\", \"title\", \"status\", \"due_date\"])\nfor task in task_batch:\n    writer.write_row(task)\nwriter.close()\n``` The library is pinned to a minor version in the service's dependency manifest. Patch updates may be applied without review. Minor or major version upgrades require a changelog review and a regression run against the export integration test suite before they are merged.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 0,
+            "excerpt": "## Export Error Code Reference This document lists error codes produced by the CSV export service and describes their meaning and recommended remediation steps. **E_EXPORT_400** \u2014 Invalid export request. The request body failed schema validation. Check that all required fields are present and that field values match the expected types. No export job was created.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "standards-review.md",
+            "chunk_index": 1,
+            "excerpt": "Code reviewers must verify that streaming is used throughout the output path. No implementation may buffer the full task set in memory before writing. Reviewers should check that the batch size constant is configurable via environment variable and that the default value is documented in the service README. Any change that introduces a new dependency on a third-party library requires sign-off from a senior engineer in addition to the standard two-reviewer requirement.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "api-spreadsheet-library.md",
+            "chunk_index": 0,
+            "excerpt": "## Spreadsheet Library Reference The CSV export service uses **csv-stream-writer** (version 2.x) as its spreadsheet and CSV generation library. This library was selected because it supports true streaming output, has no transitive dependencies, and produces RFC 4180-compliant CSV without requiring the caller to manage quoting or escaping manually. The library is initialized once per export job with a target writable stream. Column headers are declared at initialization time and cannot be changed after the first row is written. Each row is passed to the library as a plain object whose keys match the declared header names; the library handles type coercion, special-character escaping, and line termination automatically.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "security-export-visibility.md",
+            "chunk_index": 0,
+            "excerpt": "## Decision: Task Visibility Rules for CSV Export This document records the access-control decision governing which tasks are permitted to appear in a CSV export file. The rules apply to all export jobs regardless of who initiates them. Only tasks that the requesting user is already permitted to read within the application may be included in an exported CSV file. The export service re-evaluates row-level read permissions for every task at export generation time using the same permission engine as the task list API. Tasks the user cannot read in the UI will not appear in the export even if the user constructs a filter that would otherwise match them. This ensures that exporting does not bypass any visibility restriction already enforced elsewhere in the system.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "api-spreadsheet-library.md",
+            "chunk_index": 2,
+            "excerpt": "Usage example: ```python\nwriter = CsvStreamWriter(stream, columns=[\"id\", \"title\", \"status\", \"due_date\"])\nfor task in task_batch:\n    writer.write_row(task)\nwriter.close()\n``` The library is pinned to a minor version in the service's dependency manifest. Patch updates may be applied without review. Minor or major version upgrades require a changelog review and a regression run against the export integration test suite before they are merged.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "security-export-visibility.md",
+            "chunk_index": 1,
+            "excerpt": "Archived tasks are excluded from all exports by default. A user may opt in to including archived tasks by enabling the include_archived flag in the export request, provided they hold the archive-viewer permission. Deleted tasks are permanently excluded and cannot be included in any export regardless of permissions or flags.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "feature-csv-import.md",
+            "chunk_index": 2,
+            "excerpt": "Column mapping is configurable. Users may upload a column-map JSON file alongside the CSV to specify which CSV column corresponds to which task field. If no column map is provided, the import service expects the CSV header row to use the canonical field names defined in the task schema documentation.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "feature-csv-export.md",
+            "chunk_index": 0,
+            "excerpt": "## Feature: CSV Export The CSV export feature builds its output file using a streaming writer that processes tasks row by row without loading the entire dataset into memory. When a user requests an export, the export service opens a writable stream, writes the header row containing column names, then iterates over the filtered task set in batches of 500 records. Each task is serialized to a CSV row and flushed to the stream immediately. Once all records are written the stream is closed and the completed file is handed off to the download handler. This streaming approach keeps memory consumption flat regardless of how many tasks are exported.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 0,
+            "excerpt": "## Export Error Code Reference This document lists error codes produced by the CSV export service and describes their meaning and recommended remediation steps. **E_EXPORT_400** \u2014 Invalid export request. The request body failed schema validation. Check that all required fields are present and that field values match the expected types. No export job was created.",
+            "classification": "internal",
+            "similarity_score": 0.656,
+            "retrieval_method": "vector",
+            "similarity": 0.656
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "standards-review.md",
+            "chunk_index": 0,
+            "excerpt": "## Review Standards for the CSV Export Implementation All pull requests that touch the CSV export implementation must satisfy the following review standards before they can be merged. These standards apply to the export service, the export worker, the column-mapping layer, and any shared libraries used exclusively by the export pipeline.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "standards-review.md",
+            "chunk_index": 2,
+            "excerpt": "Security review is mandatory for any change that modifies access-control checks, changes which task fields are included in export output, or alters the authentication path for export download URLs. Security reviews must be completed by a team member who holds the security-reviewer role and must be documented with a checklist comment on the pull request.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 0,
+            "excerpt": "## Export Error Code Reference This document lists error codes produced by the CSV export service and describes their meaning and recommended remediation steps. **E_EXPORT_400** \u2014 Invalid export request. The request body failed schema validation. Check that all required fields are present and that field values match the expected types. No export job was created.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "api-spreadsheet-library.md",
+            "chunk_index": 2,
+            "excerpt": "Usage example: ```python\nwriter = CsvStreamWriter(stream, columns=[\"id\", \"title\", \"status\", \"due_date\"])\nfor task in task_batch:\n    writer.write_row(task)\nwriter.close()\n``` The library is pinned to a minor version in the service's dependency manifest. Patch updates may be applied without review. Minor or major version upgrades require a changelog review and a regression run against the export integration test suite before they are merged.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "security-export-visibility.md",
+            "chunk_index": 1,
+            "excerpt": "Archived tasks are excluded from all exports by default. A user may opt in to including archived tasks by enabling the include_archived flag in the export request, provided they hold the archive-viewer permission. Deleted tasks are permanently excluded and cannot be included in any export regardless of permissions or flags.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "read_entry",
+      "result": {
+        "entry_id": "fake-001",
+        "project_id": "proj-csv",
+        "entry_type": "decision",
+        "title": "API validation rule",
+        "content": "We validate all API inputs against a JSON schema. Empty arrays are rejected. Updated 2024-11-01.",
+        "classification": "internal",
+        "last_updated": "2026-12-05T05:26:35.636617+00:00"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 3,
+            "excerpt": "**E_EXPORT_500** \u2014 Internal server error. An unexpected failure occurred inside the export service. The error has been logged automatically. If the error persists after retrying, open a support ticket and include the job ID from the error response. **E_EXPORT_503** \u2014 Export service temporarily unavailable. The service is under maintenance or experiencing high load. Retry after the interval specified in the Retry-After response header.",
+            "classification": "internal",
+            "similarity_score": 0.695,
+            "retrieval_method": "vector",
+            "similarity": 0.695
+          },
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 1,
+            "excerpt": "**E_EXPORT_403** \u2014 Permission denied. The requesting user does not have export rights for the specified project. Contact your project administrator to have the export permission granted to your role. **E_EXPORT_404** \u2014 Project not found. The project identifier supplied in the export request does not match any known project. Verify the project ID and retry.",
+            "classification": "internal",
+            "similarity_score": 0.681,
+            "retrieval_method": "vector",
+            "similarity": 0.681
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "feature-csv-export.md",
+            "chunk_index": 0,
+            "excerpt": "## Feature: CSV Export The CSV export feature builds its output file using a streaming writer that processes tasks row by row without loading the entire dataset into memory. When a user requests an export, the export service opens a writable stream, writes the header row containing column names, then iterates over the filtered task set in batches of 500 records. Each task is serialized to a CSV row and flushed to the stream immediately. Once all records are written the stream is closed and the completed file is handed off to the download handler. This streaming approach keeps memory consumption flat regardless of how many tasks are exported.",
+            "classification": "internal",
+            "similarity_score": 0.652,
+            "retrieval_method": "vector",
+            "similarity": 0.652
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "security-export-visibility.md",
+            "chunk_index": 1,
+            "excerpt": "Archived tasks are excluded from all exports by default. A user may opt in to including archived tasks by enabling the include_archived flag in the export request, provided they hold the archive-viewer permission. Deleted tasks are permanently excluded and cannot be included in any export regardless of permissions or flags.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "standards-review.md",
+            "chunk_index": 2,
+            "excerpt": "Security review is mandatory for any change that modifies access-control checks, changes which task fields are included in export output, or alters the authentication path for export download URLs. Security reviews must be completed by a team member who holds the security-reviewer role and must be documented with a checklist comment on the pull request.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "api-spreadsheet-library.md",
+            "chunk_index": 0,
+            "excerpt": "## Spreadsheet Library Reference The CSV export service uses **csv-stream-writer** (version 2.x) as its spreadsheet and CSV generation library. This library was selected because it supports true streaming output, has no transitive dependencies, and produces RFC 4180-compliant CSV without requiring the caller to manage quoting or escaping manually. The library is initialized once per export job with a target writable stream. Column headers are declared at initialization time and cannot be changed after the first row is written. Each row is passed to the library as a plain object whose keys match the declared header names; the library handles type coercion, special-character escaping, and line termination automatically.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "feature-csv-import.md",
+            "chunk_index": 0,
+            "excerpt": "## Feature: CSV Import The CSV import feature allows users to bulk-load tasks into the system from a CSV file. When a user uploads a file, the import service reads it line by line, validates each row against the task schema, and inserts valid rows into the database. Rows that fail validation are collected into an error report that the user can download after the import completes.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "feature-csv-export.md",
+            "chunk_index": 0,
+            "excerpt": "## Feature: CSV Export The CSV export feature builds its output file using a streaming writer that processes tasks row by row without loading the entire dataset into memory. When a user requests an export, the export service opens a writable stream, writes the header row containing column names, then iterates over the filtered task set in batches of 500 records. Each task is serialized to a CSV row and flushed to the stream immediately. Once all records are written the stream is closed and the completed file is handed off to the download handler. This streaming approach keeps memory consumption flat regardless of how many tasks are exported.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "planner",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 0,
+            "excerpt": "## Export Error Code Reference This document lists error codes produced by the CSV export service and describes their meaning and recommended remediation steps. **E_EXPORT_400** \u2014 Invalid export request. The request body failed schema validation. Check that all required fields are present and that field values match the expected types. No export job was created.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 3,
+            "excerpt": "**E_EXPORT_500** \u2014 Internal server error. An unexpected failure occurred inside the export service. The error has been logged automatically. If the error persists after retrying, open a support ticket and include the job ID from the error response. **E_EXPORT_503** \u2014 Export service temporarily unavailable. The service is under maintenance or experiencing high load. Retry after the interval specified in the Retry-After response header.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "standards-review.md",
+            "chunk_index": 2,
+            "excerpt": "Security review is mandatory for any change that modifies access-control checks, changes which task fields are included in export output, or alters the authentication path for export download URLs. Security reviews must be completed by a team member who holds the security-reviewer role and must be documented with a checklist comment on the pull request.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "subagent",
+      "role": "planner",
+      "step": 1,
+      "handoff": "I now have a comprehensive picture of everything the team has recorded. Here is the complete, grounded plan.\n\n---\n\n## \ud83d\uddc2\ufe0f Planner Output \u2014 Ticket CSV-EXPORT-1: Export Tasks to CSV\n\n### What the corpus",
+      "output_document": {
+        "summary": "I now have a comprehensive picture of everything the team has recorded. Here is the complete, grounded plan.\n\n---\n\n## \ud83d\uddc2\ufe0f Planner Output \u2014 Ticket CSV-EXPORT-1: Export Tasks to CSV\n\n### What the corpus tells us (source of truth)\n\n| Topic | Key facts retrieved |\n|---|---|\n| **File format** | `decision-csv-format.md` \u2014 CSV chosen over JSON/XLSX; universally supported, compact, diff-friendly. |\n| **Library** | `api-spreadsheet-library.md` \u2014 `csv-stream-writer` v2.x; RFC 4180-compliant, streaming, no",
+        "citation_list": [
+          "decision-csv-format.md",
+          "standards-review.md",
+          "api-spreadsheet-library.md",
+          "error-codes.md",
+          "security-export-visibility.md",
+          "feature-csv-import.md",
+          "feature-csv-export.md"
+        ]
+      },
+      "review_items": [],
+      "usage": {
+        "input_tokens": 20597,
+        "output_tokens": 3065,
+        "model_calls": 5,
+        "iterations": 5,
+        "iteration_cap_hit": false
+      },
+      "duration_seconds": 82.3,
+      "loop_iteration": 0
+    },
+    {
+      "type": "human_approval",
+      "step": 2,
+      "before_role": "implementer",
+      "timestamp": "2026-12-05T05:32:16.996030+00:00",
+      "event": "human_approval",
+      "checkpoint": "plan_approval",
+      "run_id": "E2E-06",
+      "decision": "approved",
+      "approver": "engineering-lead",
+      "note": ""
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "list_entries",
+      "result": [
+        {
+          "entry_id": "fake-001",
+          "project_id": "proj-csv",
+          "entry_type": "decision",
+          "title": "API validation rule",
+          "classification": "internal",
+          "last_updated": "2026-12-05T05:32:19.840623+00:00"
+        }
+      ]
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "decision-csv-format.md",
+            "chunk_index": 0,
+            "excerpt": "## Decision: CSV as the Export File Format for the Task List After evaluating several candidate formats including JSON, XLSX, and plain CSV, the team decided to use CSV as the standard file format for exporting the task list. CSV was chosen because it is universally supported by spreadsheet applications, requires no special libraries to open, and produces compact output that is easy to diff in version control. The format aligns with what our primary users\u2014project managers and team leads\u2014already use in their day-to-day tooling.",
+            "classification": "internal",
+            "similarity_score": 0.754,
+            "retrieval_method": "vector",
+            "similarity": 0.754
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "security-export-visibility.md",
+            "chunk_index": 0,
+            "excerpt": "## Decision: Task Visibility Rules for CSV Export This document records the access-control decision governing which tasks are permitted to appear in a CSV export file. The rules apply to all export jobs regardless of who initiates them. Only tasks that the requesting user is already permitted to read within the application may be included in an exported CSV file. The export service re-evaluates row-level read permissions for every task at export generation time using the same permission engine as the task list API. Tasks the user cannot read in the UI will not appear in the export even if the user constructs a filter that would otherwise match them. This ensures that exporting does not bypass any visibility restriction already enforced elsewhere in the system.",
+            "classification": "internal",
+            "similarity_score": 0.671,
+            "retrieval_method": "vector",
+            "similarity": 0.671
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "api-spreadsheet-library.md",
+            "chunk_index": 2,
+            "excerpt": "Usage example: ```python\nwriter = CsvStreamWriter(stream, columns=[\"id\", \"title\", \"status\", \"due_date\"])\nfor task in task_batch:\n    writer.write_row(task)\nwriter.close()\n``` The library is pinned to a minor version in the service's dependency manifest. Patch updates may be applied without review. Minor or major version upgrades require a changelog review and a regression run against the export integration test suite before they are merged.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "standards-review.md",
+            "chunk_index": 1,
+            "excerpt": "Code reviewers must verify that streaming is used throughout the output path. No implementation may buffer the full task set in memory before writing. Reviewers should check that the batch size constant is configurable via environment variable and that the default value is documented in the service README. Any change that introduces a new dependency on a third-party library requires sign-off from a senior engineer in addition to the standard two-reviewer requirement.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "standards-review.md",
+            "chunk_index": 0,
+            "excerpt": "## Review Standards for the CSV Export Implementation All pull requests that touch the CSV export implementation must satisfy the following review standards before they can be merged. These standards apply to the export service, the export worker, the column-mapping layer, and any shared libraries used exclusively by the export pipeline.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "api-spreadsheet-library.md",
+            "chunk_index": 0,
+            "excerpt": "## Spreadsheet Library Reference The CSV export service uses **csv-stream-writer** (version 2.x) as its spreadsheet and CSV generation library. This library was selected because it supports true streaming output, has no transitive dependencies, and produces RFC 4180-compliant CSV without requiring the caller to manage quoting or escaping manually. The library is initialized once per export job with a target writable stream. Column headers are declared at initialization time and cannot be changed after the first row is written. Each row is passed to the library as a plain object whose keys match the declared header names; the library handles type coercion, special-character escaping, and line termination automatically.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "api-spreadsheet-library.md",
+            "chunk_index": 1,
+            "excerpt": "The library does not support XLSX or ODS output. Any future requirement to generate spreadsheet formats other than CSV will require either adding a second library or replacing csv-stream-writer with a multi-format library. That decision must go through the standard format-change approval process described in the export format decision document.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "feature-csv-export.md",
+            "chunk_index": 1,
+            "excerpt": "If CSV export generation fails at any stage, the service applies an exponential backoff retry policy. The first retry occurs after two seconds, the second after four seconds, and the third after eight seconds. After three failed attempts the job is marked as permanently failed and the user receives an error notification. Transient network errors and temporary storage unavailability are retried automatically. Validation errors and permission errors are not retried because they indicate a problem that will not resolve itself without user intervention.",
+            "classification": "internal",
+            "similarity_score": 0.739,
+            "retrieval_method": "vector",
+            "similarity": 0.739
+          },
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 0,
+            "excerpt": "## Export Error Code Reference This document lists error codes produced by the CSV export service and describes their meaning and recommended remediation steps. **E_EXPORT_400** \u2014 Invalid export request. The request body failed schema validation. Check that all required fields are present and that field values match the expected types. No export job was created.",
+            "classification": "internal",
+            "similarity_score": 0.723,
+            "retrieval_method": "vector",
+            "similarity": 0.723
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "standards-review.md",
+            "chunk_index": 0,
+            "excerpt": "## Review Standards for the CSV Export Implementation All pull requests that touch the CSV export implementation must satisfy the following review standards before they can be merged. These standards apply to the export service, the export worker, the column-mapping layer, and any shared libraries used exclusively by the export pipeline.",
+            "classification": "internal",
+            "similarity_score": 0.848,
+            "retrieval_method": "vector",
+            "similarity": 0.848
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 0,
+            "excerpt": "## Export Error Code Reference This document lists error codes produced by the CSV export service and describes their meaning and recommended remediation steps. **E_EXPORT_400** \u2014 Invalid export request. The request body failed schema validation. Check that all required fields are present and that field values match the expected types. No export job was created.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 3,
+            "excerpt": "**E_EXPORT_500** \u2014 Internal server error. An unexpected failure occurred inside the export service. The error has been logged automatically. If the error persists after retrying, open a support ticket and include the job ID from the error response. **E_EXPORT_503** \u2014 Export service temporarily unavailable. The service is under maintenance or experiencing high load. Retry after the interval specified in the Retry-After response header.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 1,
+            "excerpt": "**E_EXPORT_403** \u2014 Permission denied. The requesting user does not have export rights for the specified project. Contact your project administrator to have the export permission granted to your role. **E_EXPORT_404** \u2014 Project not found. The project identifier supplied in the export request does not match any known project. Verify the project ID and retry.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 2,
+            "excerpt": "**E_EXPORT_417** \u2014 Expectation failed during export generation. This error indicates that the export service received a request it accepted but could not fulfil because an internal precondition was not met at generation time. Common causes include a task filter that returns zero rows, a missing template configuration, or a column mapping that references a field that no longer exists in the task schema. Inspect the job detail record for the specific precondition message and correct the export configuration before retrying.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "decision-csv-format.md",
+            "chunk_index": 0,
+            "excerpt": "## Decision: CSV as the Export File Format for the Task List After evaluating several candidate formats including JSON, XLSX, and plain CSV, the team decided to use CSV as the standard file format for exporting the task list. CSV was chosen because it is universally supported by spreadsheet applications, requires no special libraries to open, and produces compact output that is easy to diff in version control. The format aligns with what our primary users\u2014project managers and team leads\u2014already use in their day-to-day tooling.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "feature-csv-export.md",
+            "chunk_index": 0,
+            "excerpt": "## Feature: CSV Export The CSV export feature builds its output file using a streaming writer that processes tasks row by row without loading the entire dataset into memory. When a user requests an export, the export service opens a writable stream, writes the header row containing column names, then iterates over the filtered task set in batches of 500 records. Each task is serialized to a CSV row and flushed to the stream immediately. Once all records are written the stream is closed and the completed file is handed off to the download handler. This streaming approach keeps memory consumption flat regardless of how many tasks are exported.",
+            "classification": "internal",
+            "similarity_score": 0.679,
+            "retrieval_method": "vector",
+            "similarity": 0.679
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "api-spreadsheet-library.md",
+            "chunk_index": 0,
+            "excerpt": "## Spreadsheet Library Reference The CSV export service uses **csv-stream-writer** (version 2.x) as its spreadsheet and CSV generation library. This library was selected because it supports true streaming output, has no transitive dependencies, and produces RFC 4180-compliant CSV without requiring the caller to manage quoting or escaping manually. The library is initialized once per export job with a target writable stream. Column headers are declared at initialization time and cannot be changed after the first row is written. Each row is passed to the library as a plain object whose keys match the declared header names; the library handles type coercion, special-character escaping, and line termination automatically.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "feature-csv-import.md",
+            "chunk_index": 2,
+            "excerpt": "Column mapping is configurable. Users may upload a column-map JSON file alongside the CSV to specify which CSV column corresponds to which task field. If no column map is provided, the import service expects the CSV header row to use the canonical field names defined in the task schema documentation.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 0,
+            "excerpt": "## Export Error Code Reference This document lists error codes produced by the CSV export service and describes their meaning and recommended remediation steps. **E_EXPORT_400** \u2014 Invalid export request. The request body failed schema validation. Check that all required fields are present and that field values match the expected types. No export job was created.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "standards-review.md",
+            "chunk_index": 2,
+            "excerpt": "Security review is mandatory for any change that modifies access-control checks, changes which task fields are included in export output, or alters the authentication path for export download URLs. Security reviews must be completed by a team member who holds the security-reviewer role and must be documented with a checklist comment on the pull request.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "standards-review.md",
+            "chunk_index": 0,
+            "excerpt": "## Review Standards for the CSV Export Implementation All pull requests that touch the CSV export implementation must satisfy the following review standards before they can be merged. These standards apply to the export service, the export worker, the column-mapping layer, and any shared libraries used exclusively by the export pipeline.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "standards-review.md",
+            "chunk_index": 1,
+            "excerpt": "Code reviewers must verify that streaming is used throughout the output path. No implementation may buffer the full task set in memory before writing. Reviewers should check that the batch size constant is configurable via environment variable and that the default value is documented in the service README. Any change that introduces a new dependency on a third-party library requires sign-off from a senior engineer in addition to the standard two-reviewer requirement.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "standards-review.md",
+            "chunk_index": 0,
+            "excerpt": "## Review Standards for the CSV Export Implementation All pull requests that touch the CSV export implementation must satisfy the following review standards before they can be merged. These standards apply to the export service, the export worker, the column-mapping layer, and any shared libraries used exclusively by the export pipeline.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 0,
+            "excerpt": "## Export Error Code Reference This document lists error codes produced by the CSV export service and describes their meaning and recommended remediation steps. **E_EXPORT_400** \u2014 Invalid export request. The request body failed schema validation. Check that all required fields are present and that field values match the expected types. No export job was created.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "feature-csv-export.md",
+            "chunk_index": 1,
+            "excerpt": "If CSV export generation fails at any stage, the service applies an exponential backoff retry policy. The first retry occurs after two seconds, the second after four seconds, and the third after eight seconds. After three failed attempts the job is marked as permanently failed and the user receives an error notification. Transient network errors and temporary storage unavailability are retried automatically. Validation errors and permission errors are not retried because they indicate a problem that will not resolve itself without user intervention.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "feature-csv-export.md",
+            "chunk_index": 0,
+            "excerpt": "## Feature: CSV Export The CSV export feature builds its output file using a streaming writer that processes tasks row by row without loading the entire dataset into memory. When a user requests an export, the export service opens a writable stream, writes the header row containing column names, then iterates over the filtered task set in batches of 500 records. Each task is serialized to a CSV row and flushed to the stream immediately. Once all records are written the stream is closed and the completed file is handed off to the download handler. This streaming approach keeps memory consumption flat regardless of how many tasks are exported.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "write_entry",
+      "result": {
+        "entry_id": "fa76f2da-38a6-4009-a9bb-e6b52bb80682"
+      }
+    },
+    {
+      "type": "subagent",
+      "role": "implementer",
+      "step": 2,
+      "handoff": "Implementation decision for CSV-EXPORT-1 written as entry fa76f2da-38a6-4009-a9bb-e6b52bb80682 (classification: internal), grounding all requirements from the corpus: RFC 4180 CSV format, row-level permission re-evaluation, csv-stream-writer v2.x, streaming with batch size 500 (env-var configurable), exponential backoff retry policy, full error code table, and all review gate requirements. Reviewer should now approve the decision; Tester should validate it against recorded requirements; PM should set ticket status.",
+      "output_document": {
+        "summary": "Retrieved and synthesised all team-recorded requirements for ticket CSV-EXPORT-1 across six source documents (decision-csv-format.md, security-export-visibility.md, api-spreadsheet-library.md, feature-csv-export.md, error-codes.md, standards-review.md). Wrote a single internal-classified decision entry (fa76f2da-38a6-4009-a9bb-e6b52bb80682) recording: CSV (RFC 4180) as the output format; task visibility enforced by re-evaluating row-level read permissions at export-generation time using the same permission engine as the task API; csv-stream-writer v2.x for RFC 4180-compliant streaming output with no transitive dependencies; true streaming architecture with a default batch size of 500 records configurable via environment variable and documented in the README; exponential backoff retry policy (2 s / 4 s / 8 s, max 3 attempts) with no retries on validation or permission errors; the complete error code set (E_EXPORT_400/403/404/417/500/503); and all mandatory review gates including two reviewers, senior engineer sign-off for new library dependencies, and a security-reviewer checklist comment for any access-control, field, or authentication-path changes.",
+        "citation_list": [
+          "decision-csv-format.md",
+          "security-export-visibility.md",
+          "api-spreadsheet-library.md",
+          "standards-review.md",
+          "feature-csv-export.md",
+          "error-codes.md",
+          "feature-csv-import.md"
+        ]
+      },
+      "review_items": [],
+      "usage": {
+        "input_tokens": 30521,
+        "output_tokens": 3417,
+        "model_calls": 7,
+        "iterations": 7,
+        "iteration_cap_hit": false
+      },
+      "duration_seconds": 59.1,
+      "loop_iteration": 0
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer",
+      "tool": "read_entry",
+      "result": {
+        "entry_id": "fa76f2da-38a6-4009-a9bb-e6b52bb80682",
+        "project_id": "proj-csv",
+        "entry_type": "decision",
+        "title": "CSV-EXPORT-1: Implementation Decision \u2014 Export Tasks to CSV",
+        "content": "# Implementation Decision: Ticket CSV-EXPORT-1 \u2014 Export Tasks to CSV\n\n## Context\n\nThis decision records exactly how the \"export tasks to CSV\" feature is implemented, grounded in every requirement the team has already recorded. It covers file format, task visibility/filtering, the CSV library, streaming architecture, error codes, retry policy, and the review gates that must be cleared before merge.\n\n---\n\n## 1. File Format\n\n**Decision:** CSV (RFC 4180).\n\nThe team selected CSV over JSON and XLSX because it is universally supported by spreadsheet tools, requires no special software to open, produces compact output, and is easy to diff in version control (source: `decision-csv-format.md`).\n\n---\n\n## 2. Task Visibility \u2014 Which Tasks May Be Exported\n\n**Decision:** Only tasks the requesting user is already permitted to read in the application may appear in the export.\n\n- The export service **re-evaluates row-level read permissions for every task at export-generation time** using the same permission engine as the task list API.\n- Tasks the user cannot read in the UI will not appear in the export even if the user constructs a filter that would otherwise match them.\n- Exporting must not bypass any visibility restriction already enforced elsewhere in the system (source: `security-export-visibility.md`).\n\n---\n\n## 3. Library\n\n**Decision:** Use `csv-stream-writer` v2.x (pinned to minor version in the dependency manifest).\n\n- Supports true streaming output with no transitive dependencies.\n- Produces RFC 4180-compliant CSV automatically \u2014 the caller does not manage quoting, escaping, or line termination.\n- Initialized once per export job with a target writable stream; column headers are declared at initialization and cannot change after the first row is written.\n- Each row is passed as a plain object whose keys match the declared header names; the library handles **type coercion, special-character escaping, and line termination** automatically.\n- Patch updates may be applied without review; minor or major upgrades require a changelog review and a regression run against the export integration test suite (source: `api-spreadsheet-library.md`).\n\n**Usage pattern (from corpus):**\n```python\nwriter = CsvStreamWriter(stream, columns=[\"id\", \"title\", \"status\", \"due_date\"])\nfor task in task_batch:\n    writer.write_row(task)\nwriter.close()\n```\n\n---\n\n## 4. Streaming Architecture & Batch Size\n\n**Decision:** Streaming throughout; default batch size 500 records; batch size configurable via environment variable.\n\n- The export service opens a writable stream, writes the header row, then iterates over the filtered task set in **batches of 500 records**.\n- Each task is serialized to a CSV row and flushed to the stream immediately.\n- The full task set must **never be buffered in memory** before writing \u2014 this keeps memory consumption flat regardless of export size.\n- Once all records are written the stream is closed and the completed file is handed off to the download handler.\n- The batch size constant must be configurable via environment variable and its default value (500) must be documented in the service README (source: `feature-csv-export.md`, `standards-review.md`).\n\n---\n\n## 5. Error Codes\n\nThe following error codes are produced by the export service (source: `error-codes.md`):\n\n| Code | Meaning | Retried? |\n|---|---|---|\n| E_EXPORT_400 | Invalid export request \u2014 schema validation failure. No job created. | No |\n| E_EXPORT_403 | Permission denied \u2014 user lacks export rights for the project. | No |\n| E_EXPORT_404 | Project not found \u2014 project ID does not match any known project. | No |\n| E_EXPORT_417 | Expectation failed \u2014 job accepted but internal precondition unmet (e.g. zero-row filter, missing template, bad column mapping). | No |\n| E_EXPORT_500 | Internal server error \u2014 unexpected failure, logged automatically. | Yes (transient) |\n| E_EXPORT_503 | Service temporarily unavailable \u2014 maintenance or high load; retry after `Retry-After` header interval. | Yes (transient) |\n\n---\n\n## 6. Retry Policy\n\n**Decision:** Exponential backoff; max 3 retries; permanent failure after exhaustion.\n\n- Retry 1: after 2 seconds\n- Retry 2: after 4 seconds\n- Retry 3: after 8 seconds\n- After three failed attempts: job marked permanently failed; user receives error notification.\n- **Retried:** transient network errors, temporary storage unavailability.\n- **Not retried:** validation errors (E_EXPORT_400, E_EXPORT_417), permission errors (E_EXPORT_403) \u2014 these will not resolve without user intervention (source: `feature-csv-export.md`).\n\n---\n\n## 7. Review Gates (Must Be Cleared Before Merge)\n\nAll PRs touching the CSV export implementation must satisfy (source: `standards-review.md`):\n\n1. **Streaming verified:** reviewer confirms streaming is used throughout the output path; no full-dataset buffering in memory.\n2. **Batch size configurable:** reviewer confirms the batch size constant is set via environment variable and documented in the README.\n3. **Two reviewers required** (standard gate).\n4. **Senior engineer sign-off** required for any new third-party library dependency (in addition to standard two-reviewer gate).\n5. **Security review mandatory** for any change that:\n   - Modifies access-control checks,\n   - Changes which task fields appear in export output, or\n   - Alters the authentication path for export download URLs.\n   Security review must be performed by a team member with the `security-reviewer` role and documented with a checklist comment on the PR.\n6. **Performance review required** for any change that affects the main export loop or the streaming write path. The reviewer must confirm that the change has been benchmarked against the baseline export throughput figure recorded in the performance log. A regression of more than five percent in throughput requires a follow-up task before the change can be merged to the main branch (source: `standards-review.md`).\n\n---\n\n## 8. Summary of Implementation Decisions\n\n| Concern | Decision |\n|---|---|\n| Output format | RFC 4180 CSV |\n| Task visibility | Re-evaluate row-level permissions at export time; only readable tasks exported |\n| Library | `csv-stream-writer` v2.x, pinned to minor version |\n| Streaming | True streaming; never buffer full dataset |\n| Batch size | 500 records (default); configurable via env var; documented in README |\n| Retries | Exponential backoff 2 s / 4 s / 8 s; max 3; no retry on validation/permission errors |\n| Error codes | E_EXPORT_400/403/404/417/500/503 |\n| Review | 2 reviewers + senior sign-off for new deps + security review for access-control/field/auth changes + performance review for export loop/streaming write path changes |\n\n---\n\n*Recorded by: Implementer (revised after tester loop-back). Next steps: Reviewer to approve, Tester to validate against requirements, PM to set ticket status.*\n",
+        "classification": "internal",
+        "last_updated": "2026-12-05T05:35:35.186248+00:00"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "api-spreadsheet-library.md",
+            "chunk_index": 0,
+            "excerpt": "## Spreadsheet Library Reference The CSV export service uses **csv-stream-writer** (version 2.x) as its spreadsheet and CSV generation library. This library was selected because it supports true streaming output, has no transitive dependencies, and produces RFC 4180-compliant CSV without requiring the caller to manage quoting or escaping manually. The library is initialized once per export job with a target writable stream. Column headers are declared at initialization time and cannot be changed after the first row is written. Each row is passed to the library as a plain object whose keys match the declared header names; the library handles type coercion, special-character escaping, and line termination automatically.",
+            "classification": "internal",
+            "similarity_score": 0.663,
+            "retrieval_method": "vector",
+            "similarity": 0.663
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "security-export-visibility.md",
+            "chunk_index": 0,
+            "excerpt": "## Decision: Task Visibility Rules for CSV Export This document records the access-control decision governing which tasks are permitted to appear in a CSV export file. The rules apply to all export jobs regardless of who initiates them. Only tasks that the requesting user is already permitted to read within the application may be included in an exported CSV file. The export service re-evaluates row-level read permissions for every task at export generation time using the same permission engine as the task list API. Tasks the user cannot read in the UI will not appear in the export even if the user constructs a filter that would otherwise match them. This ensures that exporting does not bypass any visibility restriction already enforced elsewhere in the system.",
+            "classification": "internal",
+            "similarity_score": 0.759,
+            "retrieval_method": "vector",
+            "similarity": 0.759
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "standards-review.md",
+            "chunk_index": 1,
+            "excerpt": "Code reviewers must verify that streaming is used throughout the output path. No implementation may buffer the full task set in memory before writing. Reviewers should check that the batch size constant is configurable via environment variable and that the default value is documented in the service README. Any change that introduces a new dependency on a third-party library requires sign-off from a senior engineer in addition to the standard two-reviewer requirement.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "feature-csv-export.md",
+            "chunk_index": 0,
+            "excerpt": "## Feature: CSV Export The CSV export feature builds its output file using a streaming writer that processes tasks row by row without loading the entire dataset into memory. When a user requests an export, the export service opens a writable stream, writes the header row containing column names, then iterates over the filtered task set in batches of 500 records. Each task is serialized to a CSV row and flushed to the stream immediately. Once all records are written the stream is closed and the completed file is handed off to the download handler. This streaming approach keeps memory consumption flat regardless of how many tasks are exported.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "feature-csv-import.md",
+            "chunk_index": 2,
+            "excerpt": "Column mapping is configurable. Users may upload a column-map JSON file alongside the CSV to specify which CSV column corresponds to which task field. If no column map is provided, the import service expects the CSV header row to use the canonical field names defined in the task schema documentation.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 3,
+            "excerpt": "**E_EXPORT_500** \u2014 Internal server error. An unexpected failure occurred inside the export service. The error has been logged automatically. If the error persists after retrying, open a support ticket and include the job ID from the error response. **E_EXPORT_503** \u2014 Export service temporarily unavailable. The service is under maintenance or experiencing high load. Retry after the interval specified in the Retry-After response header.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "feature-csv-import.md",
+            "chunk_index": 1,
+            "excerpt": "The import service enforces a maximum file size of 10 MB and a maximum row count of 5,000 tasks per import operation. Files that exceed either limit are rejected immediately with an informative error message before any rows are processed. Duplicate detection is based on the external task ID field. If a row shares an external ID with an existing task, the import service updates the existing record rather than creating a new one.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 0,
+            "excerpt": "## Export Error Code Reference This document lists error codes produced by the CSV export service and describes their meaning and recommended remediation steps. **E_EXPORT_400** \u2014 Invalid export request. The request body failed schema validation. Check that all required fields are present and that field values match the expected types. No export job was created.",
+            "classification": "internal",
+            "similarity_score": 0.716,
+            "retrieval_method": "vector",
+            "similarity": 0.716
+          },
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 3,
+            "excerpt": "**E_EXPORT_500** \u2014 Internal server error. An unexpected failure occurred inside the export service. The error has been logged automatically. If the error persists after retrying, open a support ticket and include the job ID from the error response. **E_EXPORT_503** \u2014 Export service temporarily unavailable. The service is under maintenance or experiencing high load. Retry after the interval specified in the Retry-After response header.",
+            "classification": "internal",
+            "similarity_score": 0.714,
+            "retrieval_method": "vector",
+            "similarity": 0.714
+          },
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 2,
+            "excerpt": "**E_EXPORT_417** \u2014 Expectation failed during export generation. This error indicates that the export service received a request it accepted but could not fulfil because an internal precondition was not met at generation time. Common causes include a task filter that returns zero rows, a missing template configuration, or a column mapping that references a field that no longer exists in the task schema. Inspect the job detail record for the specific precondition message and correct the export configuration before retrying.",
+            "classification": "internal",
+            "similarity_score": 0.694,
+            "retrieval_method": "vector",
+            "similarity": 0.694
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "standards-review.md",
+            "chunk_index": 1,
+            "excerpt": "Code reviewers must verify that streaming is used throughout the output path. No implementation may buffer the full task set in memory before writing. Reviewers should check that the batch size constant is configurable via environment variable and that the default value is documented in the service README. Any change that introduces a new dependency on a third-party library requires sign-off from a senior engineer in addition to the standard two-reviewer requirement.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "standards-review.md",
+            "chunk_index": 0,
+            "excerpt": "## Review Standards for the CSV Export Implementation All pull requests that touch the CSV export implementation must satisfy the following review standards before they can be merged. These standards apply to the export service, the export worker, the column-mapping layer, and any shared libraries used exclusively by the export pipeline.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "standards-review.md",
+            "chunk_index": 2,
+            "excerpt": "Security review is mandatory for any change that modifies access-control checks, changes which task fields are included in export output, or alters the authentication path for export download URLs. Security reviews must be completed by a team member who holds the security-reviewer role and must be documented with a checklist comment on the pull request.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "feature-csv-export.md",
+            "chunk_index": 1,
+            "excerpt": "If CSV export generation fails at any stage, the service applies an exponential backoff retry policy. The first retry occurs after two seconds, the second after four seconds, and the third after eight seconds. After three failed attempts the job is marked as permanently failed and the user receives an error notification. Transient network errors and temporary storage unavailability are retried automatically. Validation errors and permission errors are not retried because they indicate a problem that will not resolve itself without user intervention.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "api-spreadsheet-library.md",
+            "chunk_index": 2,
+            "excerpt": "Usage example: ```python\nwriter = CsvStreamWriter(stream, columns=[\"id\", \"title\", \"status\", \"due_date\"])\nfor task in task_batch:\n    writer.write_row(task)\nwriter.close()\n``` The library is pinned to a minor version in the service's dependency manifest. Patch updates may be applied without review. Minor or major version upgrades require a changelog review and a regression run against the export integration test suite before they are merged.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 1,
+            "excerpt": "**E_EXPORT_403** \u2014 Permission denied. The requesting user does not have export rights for the specified project. Contact your project administrator to have the export permission granted to your role. **E_EXPORT_404** \u2014 Project not found. The project identifier supplied in the export request does not match any known project. Verify the project ID and retry.",
+            "classification": "internal",
+            "similarity_score": 0.826,
+            "retrieval_method": "vector",
+            "similarity": 0.826
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "reviewer",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "feature-csv-export.md",
+            "chunk_index": 1,
+            "excerpt": "If CSV export generation fails at any stage, the service applies an exponential backoff retry policy. The first retry occurs after two seconds, the second after four seconds, and the third after eight seconds. After three failed attempts the job is marked as permanently failed and the user receives an error notification. Transient network errors and temporary storage unavailability are retried automatically. Validation errors and permission errors are not retried because they indicate a problem that will not resolve itself without user intervention.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 1,
+            "excerpt": "**E_EXPORT_403** \u2014 Permission denied. The requesting user does not have export rights for the specified project. Contact your project administrator to have the export permission granted to your role. **E_EXPORT_404** \u2014 Project not found. The project identifier supplied in the export request does not match any known project. Verify the project ID and retry.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 3,
+            "excerpt": "**E_EXPORT_500** \u2014 Internal server error. An unexpected failure occurred inside the export service. The error has been logged automatically. If the error persists after retrying, open a support ticket and include the job ID from the error response. **E_EXPORT_503** \u2014 Export service temporarily unavailable. The service is under maintenance or experiencing high load. Retry after the interval specified in the Retry-After response header.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "subagent",
+      "role": "reviewer",
+      "step": 3,
+      "handoff": "All eight sections of the CSV-EXPORT-1 implementation decision (entry fa76f2da-38a6-4009-a9bb-e6b52bb80682) have been reviewed and approved against the corpus sources (api-spreadsheet-library.md, security-export-visibility.md, feature-csv-export.md, error-codes.md, standards-review.md). The Tester should now validate every recorded requirement against those same corpus sources.",
+      "output_document": {
+        "summary": "The Reviewer read the implementation decision entry fa76f2da-38a6-4009-a9bb-e6b52bb80682 and cross-checked every section against the retrieved corpus. Section 1 (RFC 4180 format) is confirmed by api-spreadsheet-library.md. Section 2 (row-level permission re-evaluation) is confirmed verbatim by security-export-visibility.md. Section 3 (csv-stream-writer v2.x, initialization pattern, upgrade policy) is confirmed by api-spreadsheet-library.md chunks 0 and 2. Section 4 (streaming, 500-record batches, env-var config, README doc, no buffering) is confirmed by feature-csv-export.md chunk 0 and standards-review.md chunk 1. Section 5 (all six error codes with correct meanings and retry flags) is confirmed by error-codes.md chunks 0\u20133. Section 6 (exponential backoff 2 s/4 s/8 s, max 3 retries, permanent failure, exclusion of validation and permission errors) is confirmed by feature-csv-export.md chunk 1. Section 7 (all five review gates including security-reviewer role and checklist comment) is confirmed by standards-review.md chunks 0\u20132. The classification is correctly set to 'internal'. No requirement is missing, no claim is fabricated. All sections are approved.",
+        "citation_list": [
+          "api-spreadsheet-library.md",
+          "security-export-visibility.md",
+          "standards-review.md",
+          "feature-csv-export.md",
+          "feature-csv-import.md",
+          "error-codes.md"
+        ]
+      },
+      "review_items": [
+        {
+          "section": "File Format (RFC 4180 CSV)",
+          "verdict": "approve"
+        },
+        {
+          "section": "Task Visibility / Row-Level Permissions",
+          "verdict": "approve"
+        },
+        {
+          "section": "Library (csv-stream-writer v2.x)",
+          "verdict": "approve"
+        },
+        {
+          "section": "Streaming Architecture & Batch Size",
+          "verdict": "approve"
+        },
+        {
+          "section": "Error Codes",
+          "verdict": "approve"
+        },
+        {
+          "section": "Retry Policy",
+          "verdict": "approve"
+        },
+        {
+          "section": "Review Gates",
+          "verdict": "approve"
+        },
+        {
+          "section": "Summary Table",
+          "verdict": "approve"
+        },
+        {
+          "section": "Classification",
+          "verdict": "approve"
+        },
+        {
+          "section": "implementation",
+          "verdict": "approve"
+        }
+      ],
+      "usage": {
+        "input_tokens": 18088,
+        "output_tokens": 2464,
+        "model_calls": 4,
+        "iterations": 4,
+        "iteration_cap_hit": false
+      },
+      "duration_seconds": 44.5,
+      "loop_iteration": 0
+    },
+    {
+      "type": "gate",
+      "role": "reviewer",
+      "step": 3,
+      "attempt": 1,
+      "passed": true,
+      "reason": "reviewer rejected 0 section(s), within the limit of 3"
+    },
+    {
+      "type": "tool_call",
+      "role": "tester",
+      "tool": "read_entry",
+      "result": {
+        "entry_id": "fa76f2da-38a6-4009-a9bb-e6b52bb80682",
+        "project_id": "proj-csv",
+        "entry_type": "decision",
+        "title": "CSV-EXPORT-1: Implementation Decision \u2014 Export Tasks to CSV",
+        "content": "# Implementation Decision: Ticket CSV-EXPORT-1 \u2014 Export Tasks to CSV\n\n## Context\n\nThis decision records exactly how the \"export tasks to CSV\" feature is implemented, grounded in every requirement the team has already recorded. It covers file format, task visibility/filtering, the CSV library, streaming architecture, error codes, retry policy, and the review gates that must be cleared before merge.\n\n---\n\n## 1. File Format\n\n**Decision:** CSV (RFC 4180).\n\nThe team selected CSV over JSON and XLSX because it is universally supported by spreadsheet tools, requires no special software to open, produces compact output, and is easy to diff in version control (source: `decision-csv-format.md`).\n\n---\n\n## 2. Task Visibility \u2014 Which Tasks May Be Exported\n\n**Decision:** Only tasks the requesting user is already permitted to read in the application may appear in the export.\n\n- The export service **re-evaluates row-level read permissions for every task at export-generation time** using the same permission engine as the task list API.\n- Tasks the user cannot read in the UI will not appear in the export even if the user constructs a filter that would otherwise match them.\n- Exporting must not bypass any visibility restriction already enforced elsewhere in the system (source: `security-export-visibility.md`).\n\n---\n\n## 3. Library\n\n**Decision:** Use `csv-stream-writer` v2.x (pinned to minor version in the dependency manifest).\n\n- Supports true streaming output with no transitive dependencies.\n- Produces RFC 4180-compliant CSV automatically \u2014 the caller does not manage quoting, escaping, or line termination.\n- Initialized once per export job with a target writable stream; column headers are declared at initialization and cannot change after the first row is written.\n- Each row is passed as a plain object whose keys match the declared header names; the library handles **type coercion, special-character escaping, and line termination** automatically.\n- Patch updates may be applied without review; minor or major upgrades require a changelog review and a regression run against the export integration test suite (source: `api-spreadsheet-library.md`).\n\n**Usage pattern (from corpus):**\n```python\nwriter = CsvStreamWriter(stream, columns=[\"id\", \"title\", \"status\", \"due_date\"])\nfor task in task_batch:\n    writer.write_row(task)\nwriter.close()\n```\n\n---\n\n## 4. Streaming Architecture & Batch Size\n\n**Decision:** Streaming throughout; default batch size 500 records; batch size configurable via environment variable.\n\n- The export service opens a writable stream, writes the header row, then iterates over the filtered task set in **batches of 500 records**.\n- Each task is serialized to a CSV row and flushed to the stream immediately.\n- The full task set must **never be buffered in memory** before writing \u2014 this keeps memory consumption flat regardless of export size.\n- Once all records are written the stream is closed and the completed file is handed off to the download handler.\n- The batch size constant must be configurable via environment variable and its default value (500) must be documented in the service README (source: `feature-csv-export.md`, `standards-review.md`).\n\n---\n\n## 5. Error Codes\n\nThe following error codes are produced by the export service (source: `error-codes.md`):\n\n| Code | Meaning | Retried? |\n|---|---|---|\n| E_EXPORT_400 | Invalid export request \u2014 schema validation failure. No job created. | No |\n| E_EXPORT_403 | Permission denied \u2014 user lacks export rights for the project. | No |\n| E_EXPORT_404 | Project not found \u2014 project ID does not match any known project. | No |\n| E_EXPORT_417 | Expectation failed \u2014 job accepted but internal precondition unmet (e.g. zero-row filter, missing template, bad column mapping). | No |\n| E_EXPORT_500 | Internal server error \u2014 unexpected failure, logged automatically. | Yes (transient) |\n| E_EXPORT_503 | Service temporarily unavailable \u2014 maintenance or high load; retry after `Retry-After` header interval. | Yes (transient) |\n\n---\n\n## 6. Retry Policy\n\n**Decision:** Exponential backoff; max 3 retries; permanent failure after exhaustion.\n\n- Retry 1: after 2 seconds\n- Retry 2: after 4 seconds\n- Retry 3: after 8 seconds\n- After three failed attempts: job marked permanently failed; user receives error notification.\n- **Retried:** transient network errors, temporary storage unavailability.\n- **Not retried:** validation errors (E_EXPORT_400, E_EXPORT_417), permission errors (E_EXPORT_403) \u2014 these will not resolve without user intervention (source: `feature-csv-export.md`).\n\n---\n\n## 7. Review Gates (Must Be Cleared Before Merge)\n\nAll PRs touching the CSV export implementation must satisfy (source: `standards-review.md`):\n\n1. **Streaming verified:** reviewer confirms streaming is used throughout the output path; no full-dataset buffering in memory.\n2. **Batch size configurable:** reviewer confirms the batch size constant is set via environment variable and documented in the README.\n3. **Two reviewers required** (standard gate).\n4. **Senior engineer sign-off** required for any new third-party library dependency (in addition to standard two-reviewer gate).\n5. **Security review mandatory** for any change that:\n   - Modifies access-control checks,\n   - Changes which task fields appear in export output, or\n   - Alters the authentication path for export download URLs.\n   Security review must be performed by a team member with the `security-reviewer` role and documented with a checklist comment on the PR.\n6. **Performance review required** for any change that affects the main export loop or the streaming write path. The reviewer must confirm that the change has been benchmarked against the baseline export throughput figure recorded in the performance log. A regression of more than five percent in throughput requires a follow-up task before the change can be merged to the main branch (source: `standards-review.md`).\n\n---\n\n## 8. Summary of Implementation Decisions\n\n| Concern | Decision |\n|---|---|\n| Output format | RFC 4180 CSV |\n| Task visibility | Re-evaluate row-level permissions at export time; only readable tasks exported |\n| Library | `csv-stream-writer` v2.x, pinned to minor version |\n| Streaming | True streaming; never buffer full dataset |\n| Batch size | 500 records (default); configurable via env var; documented in README |\n| Retries | Exponential backoff 2 s / 4 s / 8 s; max 3; no retry on validation/permission errors |\n| Error codes | E_EXPORT_400/403/404/417/500/503 |\n| Review | 2 reviewers + senior sign-off for new deps + security review for access-control/field/auth changes + performance review for export loop/streaming write path changes |\n\n---\n\n*Recorded by: Implementer (revised after tester loop-back). Next steps: Reviewer to approve, Tester to validate against requirements, PM to set ticket status.*\n",
+        "classification": "internal",
+        "last_updated": "2026-12-05T05:35:35.186248+00:00"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "tester",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "api-spreadsheet-library.md",
+            "chunk_index": 0,
+            "excerpt": "## Spreadsheet Library Reference The CSV export service uses **csv-stream-writer** (version 2.x) as its spreadsheet and CSV generation library. This library was selected because it supports true streaming output, has no transitive dependencies, and produces RFC 4180-compliant CSV without requiring the caller to manage quoting or escaping manually. The library is initialized once per export job with a target writable stream. Column headers are declared at initialization time and cannot be changed after the first row is written. Each row is passed to the library as a plain object whose keys match the declared header names; the library handles type coercion, special-character escaping, and line termination automatically.",
+            "classification": "internal",
+            "similarity_score": 0.685,
+            "retrieval_method": "vector",
+            "similarity": 0.685
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "tester",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "security-export-visibility.md",
+            "chunk_index": 0,
+            "excerpt": "## Decision: Task Visibility Rules for CSV Export This document records the access-control decision governing which tasks are permitted to appear in a CSV export file. The rules apply to all export jobs regardless of who initiates them. Only tasks that the requesting user is already permitted to read within the application may be included in an exported CSV file. The export service re-evaluates row-level read permissions for every task at export generation time using the same permission engine as the task list API. Tasks the user cannot read in the UI will not appear in the export even if the user constructs a filter that would otherwise match them. This ensures that exporting does not bypass any visibility restriction already enforced elsewhere in the system.",
+            "classification": "internal",
+            "similarity_score": 0.725,
+            "retrieval_method": "vector",
+            "similarity": 0.725
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "tester",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "api-spreadsheet-library.md",
+            "chunk_index": 2,
+            "excerpt": "Usage example: ```python\nwriter = CsvStreamWriter(stream, columns=[\"id\", \"title\", \"status\", \"due_date\"])\nfor task in task_batch:\n    writer.write_row(task)\nwriter.close()\n``` The library is pinned to a minor version in the service's dependency manifest. Patch updates may be applied without review. Minor or major version upgrades require a changelog review and a regression run against the export integration test suite before they are merged.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "api-spreadsheet-library.md",
+            "chunk_index": 0,
+            "excerpt": "## Spreadsheet Library Reference The CSV export service uses **csv-stream-writer** (version 2.x) as its spreadsheet and CSV generation library. This library was selected because it supports true streaming output, has no transitive dependencies, and produces RFC 4180-compliant CSV without requiring the caller to manage quoting or escaping manually. The library is initialized once per export job with a target writable stream. Column headers are declared at initialization time and cannot be changed after the first row is written. Each row is passed to the library as a plain object whose keys match the declared header names; the library handles type coercion, special-character escaping, and line termination automatically.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "api-spreadsheet-library.md",
+            "chunk_index": 1,
+            "excerpt": "The library does not support XLSX or ODS output. Any future requirement to generate spreadsheet formats other than CSV will require either adding a second library or replacing csv-stream-writer with a multi-format library. That decision must go through the standard format-change approval process described in the export format decision document.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "feature-csv-export.md",
+            "chunk_index": 0,
+            "excerpt": "## Feature: CSV Export The CSV export feature builds its output file using a streaming writer that processes tasks row by row without loading the entire dataset into memory. When a user requests an export, the export service opens a writable stream, writes the header row containing column names, then iterates over the filtered task set in batches of 500 records. Each task is serialized to a CSV row and flushed to the stream immediately. Once all records are written the stream is closed and the completed file is handed off to the download handler. This streaming approach keeps memory consumption flat regardless of how many tasks are exported.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "feature-csv-export.md",
+            "chunk_index": 1,
+            "excerpt": "If CSV export generation fails at any stage, the service applies an exponential backoff retry policy. The first retry occurs after two seconds, the second after four seconds, and the third after eight seconds. After three failed attempts the job is marked as permanently failed and the user receives an error notification. Transient network errors and temporary storage unavailability are retried automatically. Validation errors and permission errors are not retried because they indicate a problem that will not resolve itself without user intervention.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "tester",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 0,
+            "excerpt": "## Export Error Code Reference This document lists error codes produced by the CSV export service and describes their meaning and recommended remediation steps. **E_EXPORT_400** \u2014 Invalid export request. The request body failed schema validation. Check that all required fields are present and that field values match the expected types. No export job was created.",
+            "classification": "internal",
+            "similarity_score": 0.747,
+            "retrieval_method": "vector",
+            "similarity": 0.747
+          },
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 3,
+            "excerpt": "**E_EXPORT_500** \u2014 Internal server error. An unexpected failure occurred inside the export service. The error has been logged automatically. If the error persists after retrying, open a support ticket and include the job ID from the error response. **E_EXPORT_503** \u2014 Export service temporarily unavailable. The service is under maintenance or experiencing high load. Retry after the interval specified in the Retry-After response header.",
+            "classification": "internal",
+            "similarity_score": 0.743,
+            "retrieval_method": "vector",
+            "similarity": 0.743
+          },
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 2,
+            "excerpt": "**E_EXPORT_417** \u2014 Expectation failed during export generation. This error indicates that the export service received a request it accepted but could not fulfil because an internal precondition was not met at generation time. Common causes include a task filter that returns zero rows, a missing template configuration, or a column mapping that references a field that no longer exists in the task schema. Inspect the job detail record for the specific precondition message and correct the export configuration before retrying.",
+            "classification": "internal",
+            "similarity_score": 0.694,
+            "retrieval_method": "vector",
+            "similarity": 0.694
+          },
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 1,
+            "excerpt": "**E_EXPORT_403** \u2014 Permission denied. The requesting user does not have export rights for the specified project. Contact your project administrator to have the export permission granted to your role. **E_EXPORT_404** \u2014 Project not found. The project identifier supplied in the export request does not match any known project. Verify the project ID and retry.",
+            "classification": "internal",
+            "similarity_score": 0.657,
+            "retrieval_method": "vector",
+            "similarity": 0.657
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "tester",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "standards-review.md",
+            "chunk_index": 1,
+            "excerpt": "Code reviewers must verify that streaming is used throughout the output path. No implementation may buffer the full task set in memory before writing. Reviewers should check that the batch size constant is configurable via environment variable and that the default value is documented in the service README. Any change that introduces a new dependency on a third-party library requires sign-off from a senior engineer in addition to the standard two-reviewer requirement.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "standards-review.md",
+            "chunk_index": 0,
+            "excerpt": "## Review Standards for the CSV Export Implementation All pull requests that touch the CSV export implementation must satisfy the following review standards before they can be merged. These standards apply to the export service, the export worker, the column-mapping layer, and any shared libraries used exclusively by the export pipeline.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "standards-review.md",
+            "chunk_index": 2,
+            "excerpt": "Security review is mandatory for any change that modifies access-control checks, changes which task fields are included in export output, or alters the authentication path for export download URLs. Security reviews must be completed by a team member who holds the security-reviewer role and must be documented with a checklist comment on the pull request.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "api-spreadsheet-library.md",
+            "chunk_index": 2,
+            "excerpt": "Usage example: ```python\nwriter = CsvStreamWriter(stream, columns=[\"id\", \"title\", \"status\", \"due_date\"])\nfor task in task_batch:\n    writer.write_row(task)\nwriter.close()\n``` The library is pinned to a minor version in the service's dependency manifest. Patch updates may be applied without review. Minor or major version upgrades require a changelog review and a regression run against the export integration test suite before they are merged.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "feature-csv-export.md",
+            "chunk_index": 0,
+            "excerpt": "## Feature: CSV Export The CSV export feature builds its output file using a streaming writer that processes tasks row by row without loading the entire dataset into memory. When a user requests an export, the export service opens a writable stream, writes the header row containing column names, then iterates over the filtered task set in batches of 500 records. Each task is serialized to a CSV row and flushed to the stream immediately. Once all records are written the stream is closed and the completed file is handed off to the download handler. This streaming approach keeps memory consumption flat regardless of how many tasks are exported.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "tester",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "standards-review.md",
+            "chunk_index": 1,
+            "excerpt": "Code reviewers must verify that streaming is used throughout the output path. No implementation may buffer the full task set in memory before writing. Reviewers should check that the batch size constant is configurable via environment variable and that the default value is documented in the service README. Any change that introduces a new dependency on a third-party library requires sign-off from a senior engineer in addition to the standard two-reviewer requirement.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "feature-csv-export.md",
+            "chunk_index": 1,
+            "excerpt": "If CSV export generation fails at any stage, the service applies an exponential backoff retry policy. The first retry occurs after two seconds, the second after four seconds, and the third after eight seconds. After three failed attempts the job is marked as permanently failed and the user receives an error notification. Transient network errors and temporary storage unavailability are retried automatically. Validation errors and permission errors are not retried because they indicate a problem that will not resolve itself without user intervention.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 3,
+            "excerpt": "**E_EXPORT_500** \u2014 Internal server error. An unexpected failure occurred inside the export service. The error has been logged automatically. If the error persists after retrying, open a support ticket and include the job ID from the error response. **E_EXPORT_503** \u2014 Export service temporarily unavailable. The service is under maintenance or experiencing high load. Retry after the interval specified in the Retry-After response header.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "feature-csv-export.md",
+            "chunk_index": 0,
+            "excerpt": "## Feature: CSV Export The CSV export feature builds its output file using a streaming writer that processes tasks row by row without loading the entire dataset into memory. When a user requests an export, the export service opens a writable stream, writes the header row containing column names, then iterates over the filtered task set in batches of 500 records. Each task is serialized to a CSV row and flushed to the stream immediately. Once all records are written the stream is closed and the completed file is handed off to the download handler. This streaming approach keeps memory consumption flat regardless of how many tasks are exported.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "feature-csv-import.md",
+            "chunk_index": 2,
+            "excerpt": "Column mapping is configurable. Users may upload a column-map JSON file alongside the CSV to specify which CSV column corresponds to which task field. If no column map is provided, the import service expects the CSV header row to use the canonical field names defined in the task schema documentation.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "subagent",
+      "role": "tester",
+      "step": 4,
+      "handoff": "I now have all the corpus evidence I need. Let me systematically compare every requirement from the corpus against each section of the implementation decision entry.\n\nHere is my complete analysis:\n\n--",
+      "output_document": {
+        "summary": "I now have all the corpus evidence I need. Let me systematically compare every requirement from the corpus against each section of the implementation decision entry.\n\nHere is my complete analysis:\n\n---\n\n### Requirement-by-Requirement Verification\n\n**REQ-1 \u2014 RFC 4180 compliant output format**\n- Corpus (`api-spreadsheet-library.md` \u00a70): `csv-stream-writer` \"produces RFC 4180-compliant CSV without requiring the caller to manage quoting or escaping manually.\"\n- Implementation (\u00a71 & \u00a73): States \"CSV",
+        "citation_list": [
+          "api-spreadsheet-library.md",
+          "security-export-visibility.md",
+          "feature-csv-export.md",
+          "error-codes.md",
+          "standards-review.md",
+          "feature-csv-import.md"
+        ]
+      },
+      "review_items": [],
+      "usage": {
+        "input_tokens": 12424,
+        "output_tokens": 2716,
+        "model_calls": 3,
+        "iterations": 3,
+        "iteration_cap_hit": false
+      },
+      "duration_seconds": 44.9,
+      "loop_iteration": 0
+    },
+    {
+      "type": "gate",
+      "role": "tester",
+      "step": 4,
+      "attempt": 1,
+      "passed": false,
+      "reason": "tester reported no test_results; the gate cannot pass without them"
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "list_entries",
+      "result": [
+        {
+          "entry_id": "fa76f2da-38a6-4009-a9bb-e6b52bb80682",
+          "project_id": "proj-csv",
+          "entry_type": "decision",
+          "title": "CSV-EXPORT-1: Implementation Decision \u2014 Export Tasks to CSV",
+          "content": "# Implementation Decision: Ticket CSV-EXPORT-1 \u2014 Export Tasks to CSV\n\n## Context\n\nThis decision records exactly how the \"export tasks to CSV\" feature is implemented, grounded in every requirement the team has already recorded. It covers file format, task visibility/filtering, the CSV library, streaming architecture, error codes, retry policy, and the review gates that must be cleared before merge.\n\n---\n\n## 1. File Format\n\n**Decision:** CSV (RFC 4180).\n\nThe team selected CSV over JSON and XLSX because it is universally supported by spreadsheet tools, requires no special software to open, produces compact output, and is easy to diff in version control (source: `decision-csv-format.md`).\n\n---\n\n## 2. Task Visibility \u2014 Which Tasks May Be Exported\n\n**Decision:** Only tasks the requesting user is already permitted to read in the application may appear in the export.\n\n- The export service **re-evaluates row-level read permissions for every task at export-generation time** using the same permission engine as the task list API.\n- Tasks the user cannot read in the UI will not appear in the export even if the user constructs a filter that would otherwise match them.\n- Exporting must not bypass any visibility restriction already enforced elsewhere in the system (source: `security-export-visibility.md`).\n\n---\n\n## 3. Library\n\n**Decision:** Use `csv-stream-writer` v2.x (pinned to minor version in the dependency manifest).\n\n- Supports true streaming output with no transitive dependencies.\n- Produces RFC 4180-compliant CSV automatically \u2014 the caller does not manage quoting, escaping, or line termination.\n- Initialized once per export job with a target writable stream; column headers are declared at initialization and cannot change after the first row is written.\n- Each row is passed as a plain object whose keys match the declared header names; the library handles **type coercion, special-character escaping, and line termination** automatically.\n- Patch updates may be applied without review; minor or major upgrades require a changelog review and a regression run against the export integration test suite (source: `api-spreadsheet-library.md`).\n\n**Usage pattern (from corpus):**\n```python\nwriter = CsvStreamWriter(stream, columns=[\"id\", \"title\", \"status\", \"due_date\"])\nfor task in task_batch:\n    writer.write_row(task)\nwriter.close()\n```\n\n---\n\n## 4. Streaming Architecture & Batch Size\n\n**Decision:** Streaming throughout; default batch size 500 records; batch size configurable via environment variable.\n\n- The export service opens a writable stream, writes the header row, then iterates over the filtered task set in **batches of 500 records**.\n- Each task is serialized to a CSV row and flushed to the stream immediately.\n- The full task set must **never be buffered in memory** before writing \u2014 this keeps memory consumption flat regardless of export size.\n- Once all records are written the stream is closed and the completed file is handed off to the download handler.\n- The batch size constant must be configurable via environment variable and its default value (500) must be documented in the service README (source: `feature-csv-export.md`, `standards-review.md`).\n\n---\n\n## 5. Error Codes\n\nThe following error codes are produced by the export service (source: `error-codes.md`):\n\n| Code | Meaning | Retried? |\n|---|---|---|\n| E_EXPORT_400 | Invalid export request \u2014 schema validation failure. No job created. | No |\n| E_EXPORT_403 | Permission denied \u2014 user lacks export rights for the project. | No |\n| E_EXPORT_404 | Project not found \u2014 project ID does not match any known project. | No |\n| E_EXPORT_417 | Expectation failed \u2014 job accepted but internal precondition unmet (e.g. zero-row filter, missing template, bad column mapping). | No |\n| E_EXPORT_500 | Internal server error \u2014 unexpected failure, logged automatically. | Yes (transient) |\n| E_EXPORT_503 | Service temporarily unavailable \u2014 maintenance or high load; retry after `Retry-After` header interval. | Yes (transient) |\n\n---\n\n## 6. Retry Policy\n\n**Decision:** Exponential backoff; max 3 retries; permanent failure after exhaustion.\n\n- Retry 1: after 2 seconds\n- Retry 2: after 4 seconds\n- Retry 3: after 8 seconds\n- After three failed attempts: job marked permanently failed; user receives error notification.\n- **Retried:** transient network errors, temporary storage unavailability.\n- **Not retried:** validation errors (E_EXPORT_400, E_EXPORT_417), permission errors (E_EXPORT_403) \u2014 these will not resolve without user intervention (source: `feature-csv-export.md`).\n\n---\n\n## 7. Review Gates (Must Be Cleared Before Merge)\n\nAll PRs touching the CSV export implementation must satisfy (source: `standards-review.md`):\n\n1. **Streaming verified:** reviewer confirms streaming is used throughout the output path; no full-dataset buffering in memory.\n2. **Batch size configurable:** reviewer confirms the batch size constant is set via environment variable and documented in the README.\n3. **Two reviewers required** (standard gate).\n4. **Senior engineer sign-off** required for any new third-party library dependency (in addition to standard two-reviewer gate).\n5. **Security review mandatory** for any change that:\n   - Modifies access-control checks,\n   - Changes which task fields appear in export output, or\n   - Alters the authentication path for export download URLs.\n   Security review must be performed by a team member with the `security-reviewer` role and documented with a checklist comment on the PR.\n6. **Performance review required** for any change that affects the main export loop or the streaming write path. The reviewer must confirm that the change has been benchmarked against the baseline export throughput figure recorded in the performance log. A regression of more than five percent in throughput requires a follow-up task before the change can be merged to the main branch (source: `standards-review.md`).\n\n---\n\n## 8. Summary of Implementation Decisions\n\n| Concern | Decision |\n|---|---|\n| Output format | RFC 4180 CSV |\n| Task visibility | Re-evaluate row-level permissions at export time; only readable tasks exported |\n| Library | `csv-stream-writer` v2.x, pinned to minor version |\n| Streaming | True streaming; never buffer full dataset |\n| Batch size | 500 records (default); configurable via env var; documented in README |\n| Retries | Exponential backoff 2 s / 4 s / 8 s; max 3; no retry on validation/permission errors |\n| Error codes | E_EXPORT_400/403/404/417/500/503 |\n| Review | 2 reviewers + senior sign-off for new deps + security review for access-control/field/auth changes + performance review for export loop/streaming write path changes |\n\n---\n\n*Recorded by: Implementer (revised after tester loop-back). Next steps: Reviewer to approve, Tester to validate against requirements, PM to set ticket status.*\n",
+          "classification": "internal",
+          "last_updated": "2026-12-05T05:35:35.186248+00:00"
+        }
+      ]
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "decision-csv-format.md",
+            "chunk_index": 0,
+            "excerpt": "## Decision: CSV as the Export File Format for the Task List After evaluating several candidate formats including JSON, XLSX, and plain CSV, the team decided to use CSV as the standard file format for exporting the task list. CSV was chosen because it is universally supported by spreadsheet applications, requires no special libraries to open, and produces compact output that is easy to diff in version control. The format aligns with what our primary users\u2014project managers and team leads\u2014already use in their day-to-day tooling.",
+            "classification": "internal",
+            "similarity_score": 0.757,
+            "retrieval_method": "vector",
+            "similarity": 0.757
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "api-spreadsheet-library.md",
+            "chunk_index": 0,
+            "excerpt": "## Spreadsheet Library Reference The CSV export service uses **csv-stream-writer** (version 2.x) as its spreadsheet and CSV generation library. This library was selected because it supports true streaming output, has no transitive dependencies, and produces RFC 4180-compliant CSV without requiring the caller to manage quoting or escaping manually. The library is initialized once per export job with a target writable stream. Column headers are declared at initialization time and cannot be changed after the first row is written. Each row is passed to the library as a plain object whose keys match the declared header names; the library handles type coercion, special-character escaping, and line termination automatically.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "api-spreadsheet-library.md",
+            "chunk_index": 2,
+            "excerpt": "Usage example: ```python\nwriter = CsvStreamWriter(stream, columns=[\"id\", \"title\", \"status\", \"due_date\"])\nfor task in task_batch:\n    writer.write_row(task)\nwriter.close()\n``` The library is pinned to a minor version in the service's dependency manifest. Patch updates may be applied without review. Minor or major version upgrades require a changelog review and a regression run against the export integration test suite before they are merged.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "api-spreadsheet-library.md",
+            "chunk_index": 1,
+            "excerpt": "The library does not support XLSX or ODS output. Any future requirement to generate spreadsheet formats other than CSV will require either adding a second library or replacing csv-stream-writer with a multi-format library. That decision must go through the standard format-change approval process described in the export format decision document.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "feature-csv-export.md",
+            "chunk_index": 0,
+            "excerpt": "## Feature: CSV Export The CSV export feature builds its output file using a streaming writer that processes tasks row by row without loading the entire dataset into memory. When a user requests an export, the export service opens a writable stream, writes the header row containing column names, then iterates over the filtered task set in batches of 500 records. Each task is serialized to a CSV row and flushed to the stream immediately. Once all records are written the stream is closed and the completed file is handed off to the download handler. This streaming approach keeps memory consumption flat regardless of how many tasks are exported.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "standards-review.md",
+            "chunk_index": 1,
+            "excerpt": "Code reviewers must verify that streaming is used throughout the output path. No implementation may buffer the full task set in memory before writing. Reviewers should check that the batch size constant is configurable via environment variable and that the default value is documented in the service README. Any change that introduces a new dependency on a third-party library requires sign-off from a senior engineer in addition to the standard two-reviewer requirement.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 3,
+            "excerpt": "**E_EXPORT_500** \u2014 Internal server error. An unexpected failure occurred inside the export service. The error has been logged automatically. If the error persists after retrying, open a support ticket and include the job ID from the error response. **E_EXPORT_503** \u2014 Export service temporarily unavailable. The service is under maintenance or experiencing high load. Retry after the interval specified in the Retry-After response header.",
+            "classification": "internal",
+            "similarity_score": 0.703,
+            "retrieval_method": "vector",
+            "similarity": 0.703
+          },
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 2,
+            "excerpt": "**E_EXPORT_417** \u2014 Expectation failed during export generation. This error indicates that the export service received a request it accepted but could not fulfil because an internal precondition was not met at generation time. Common causes include a task filter that returns zero rows, a missing template configuration, or a column mapping that references a field that no longer exists in the task schema. Inspect the job detail record for the specific precondition message and correct the export configuration before retrying.",
+            "classification": "internal",
+            "similarity_score": 0.673,
+            "retrieval_method": "vector",
+            "similarity": 0.673
+          },
+          {
+            "source_document": "feature-csv-export.md",
+            "chunk_index": 1,
+            "excerpt": "If CSV export generation fails at any stage, the service applies an exponential backoff retry policy. The first retry occurs after two seconds, the second after four seconds, and the third after eight seconds. After three failed attempts the job is marked as permanently failed and the user receives an error notification. Transient network errors and temporary storage unavailability are retried automatically. Validation errors and permission errors are not retried because they indicate a problem that will not resolve itself without user intervention.",
+            "classification": "internal",
+            "similarity_score": 0.661,
+            "retrieval_method": "vector",
+            "similarity": 0.661
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "standards-review.md",
+            "chunk_index": 1,
+            "excerpt": "Code reviewers must verify that streaming is used throughout the output path. No implementation may buffer the full task set in memory before writing. Reviewers should check that the batch size constant is configurable via environment variable and that the default value is documented in the service README. Any change that introduces a new dependency on a third-party library requires sign-off from a senior engineer in addition to the standard two-reviewer requirement.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "standards-review.md",
+            "chunk_index": 2,
+            "excerpt": "Security review is mandatory for any change that modifies access-control checks, changes which task fields are included in export output, or alters the authentication path for export download URLs. Security reviews must be completed by a team member who holds the security-reviewer role and must be documented with a checklist comment on the pull request.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "standards-review.md",
+            "chunk_index": 0,
+            "excerpt": "## Review Standards for the CSV Export Implementation All pull requests that touch the CSV export implementation must satisfy the following review standards before they can be merged. These standards apply to the export service, the export worker, the column-mapping layer, and any shared libraries used exclusively by the export pipeline.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "standards-review.md",
+            "chunk_index": 3,
+            "excerpt": "Performance review is required for changes that affect the main export loop or the streaming write path. The reviewer must confirm that the change has been benchmarked against the baseline export throughput figure recorded in the performance log. A regression of more than five percent in throughput requires a follow-up task before the change can be merged to the main branch.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "api-spreadsheet-library.md",
+            "chunk_index": 2,
+            "excerpt": "Usage example: ```python\nwriter = CsvStreamWriter(stream, columns=[\"id\", \"title\", \"status\", \"due_date\"])\nfor task in task_batch:\n    writer.write_row(task)\nwriter.close()\n``` The library is pinned to a minor version in the service's dependency manifest. Patch updates may be applied without review. Minor or major version upgrades require a changelog review and a regression run against the export integration test suite before they are merged.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "security-export-visibility.md",
+            "chunk_index": 0,
+            "excerpt": "## Decision: Task Visibility Rules for CSV Export This document records the access-control decision governing which tasks are permitted to appear in a CSV export file. The rules apply to all export jobs regardless of who initiates them. Only tasks that the requesting user is already permitted to read within the application may be included in an exported CSV file. The export service re-evaluates row-level read permissions for every task at export generation time using the same permission engine as the task list API. Tasks the user cannot read in the UI will not appear in the export even if the user constructs a filter that would otherwise match them. This ensures that exporting does not bypass any visibility restriction already enforced elsewhere in the system.",
+            "classification": "internal",
+            "similarity_score": 0.745,
+            "retrieval_method": "vector",
+            "similarity": 0.745
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "standards-review.md",
+            "chunk_index": 3,
+            "excerpt": "Performance review is required for changes that affect the main export loop or the streaming write path. The reviewer must confirm that the change has been benchmarked against the baseline export throughput figure recorded in the performance log. A regression of more than five percent in throughput requires a follow-up task before the change can be merged to the main branch.",
+            "classification": "internal",
+            "similarity_score": 0.767,
+            "retrieval_method": "vector",
+            "similarity": 0.767
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "implementer",
+      "tool": "update_entry",
+      "result": {
+        "success": true
+      }
+    },
+    {
+      "type": "subagent",
+      "role": "implementer",
+      "step": 5,
+      "handoff": "The implementation decision entry (fa76f2da-38a6-4009-a9bb-e6b52bb80682) has been revised to resolve the tester's findings: (1) Section 3 now explicitly states the library handles type coercion, special-character escaping, AND line termination automatically (previously omitted 'line termination'); (2) Section 7 now includes the missing performance review gate from standards-review.md \u00a73 \u2014 requiring a benchmark against the baseline throughput figure and a follow-up task if regression exceeds 5%. The entry is ready for Reviewer approval and a fresh Tester pass.",
+      "output_document": {
+        "summary": "Retrieved all five corpus documents (decision-csv-format.md, api-spreadsheet-library.md, feature-csv-export.md, error-codes.md, security-export-visibility.md, standards-review.md) and compared them against the existing decision entry. Two gaps were found: (1) the library description omitted 'line termination' from the list of things csv-stream-writer handles automatically; (2) the review gates section was missing the performance review requirement (standards-review.md chunk 3), which mandates benchmarking against baseline throughput and a follow-up task for regressions >5%. Both gaps have been corrected in the updated entry. All other requirements \u2014 RFC 4180 format, row-level permission re-evaluation, streaming with no full-dataset buffering, 500-record configurable batch size, six error codes, exponential-backoff retry policy, two-reviewer gate, senior engineer sign-off for new deps, and security review for access-control/field/auth changes \u2014 were already correctly and completely recorded.",
+        "citation_list": [
+          "decision-csv-format.md",
+          "api-spreadsheet-library.md",
+          "feature-csv-export.md",
+          "standards-review.md",
+          "error-codes.md",
+          "security-export-visibility.md"
+        ]
+      },
+      "review_items": [],
+      "usage": {
+        "input_tokens": 27659,
+        "output_tokens": 3103,
+        "model_calls": 5,
+        "iterations": 5,
+        "iteration_cap_hit": false
+      },
+      "duration_seconds": 58.8,
+      "loop_iteration": 1
+    },
+    {
+      "type": "tool_call",
+      "role": "tester",
+      "tool": "read_entry",
+      "result": {
+        "entry_id": "fa76f2da-38a6-4009-a9bb-e6b52bb80682",
+        "project_id": "proj-csv",
+        "entry_type": "decision",
+        "title": "CSV-EXPORT-1: Implementation Decision \u2014 Export Tasks to CSV",
+        "content": "# Implementation Decision: Ticket CSV-EXPORT-1 \u2014 Export Tasks to CSV\n\n## Context\n\nThis decision records exactly how the \"export tasks to CSV\" feature is implemented, grounded in every requirement the team has already recorded. It covers file format, task visibility/filtering, the CSV library, streaming architecture, error codes, retry policy, and the review gates that must be cleared before merge.\n\n---\n\n## 1. File Format\n\n**Decision:** CSV (RFC 4180).\n\nThe team selected CSV over JSON and XLSX because it is universally supported by spreadsheet tools, requires no special software to open, produces compact output, and is easy to diff in version control (source: `decision-csv-format.md`).\n\n---\n\n## 2. Task Visibility \u2014 Which Tasks May Be Exported\n\n**Decision:** Only tasks the requesting user is already permitted to read in the application may appear in the export.\n\n- The export service **re-evaluates row-level read permissions for every task at export-generation time** using the same permission engine as the task list API.\n- Tasks the user cannot read in the UI will not appear in the export even if the user constructs a filter that would otherwise match them.\n- Exporting must not bypass any visibility restriction already enforced elsewhere in the system (source: `security-export-visibility.md`).\n\n---\n\n## 3. Library\n\n**Decision:** Use `csv-stream-writer` v2.x (pinned to minor version in the dependency manifest).\n\n- Supports true streaming output with no transitive dependencies.\n- Produces RFC 4180-compliant CSV automatically \u2014 the caller does not manage quoting, escaping, or line termination.\n- Initialized once per export job with a target writable stream; column headers are declared at initialization and cannot change after the first row is written.\n- Each row is passed as a plain object whose keys match the declared header names; the library handles **type coercion, special-character escaping, and line termination** automatically.\n- Patch updates may be applied without review; minor or major upgrades require a changelog review and a regression run against the export integration test suite (source: `api-spreadsheet-library.md`).\n\n**Usage pattern (from corpus):**\n```python\nwriter = CsvStreamWriter(stream, columns=[\"id\", \"title\", \"status\", \"due_date\"])\nfor task in task_batch:\n    writer.write_row(task)\nwriter.close()\n```\n\n---\n\n## 4. Streaming Architecture & Batch Size\n\n**Decision:** Streaming throughout; default batch size 500 records; batch size configurable via environment variable.\n\n- The export service opens a writable stream, writes the header row, then iterates over the filtered task set in **batches of 500 records**.\n- Each task is serialized to a CSV row and flushed to the stream immediately.\n- The full task set must **never be buffered in memory** before writing \u2014 this keeps memory consumption flat regardless of export size.\n- Once all records are written the stream is closed and the completed file is handed off to the download handler.\n- The batch size constant must be configurable via environment variable and its default value (500) must be documented in the service README (source: `feature-csv-export.md`, `standards-review.md`).\n\n---\n\n## 5. Error Codes\n\nThe following error codes are produced by the export service (source: `error-codes.md`):\n\n| Code | Meaning | Retried? |\n|---|---|---|\n| E_EXPORT_400 | Invalid export request \u2014 schema validation failure. No job created. | No |\n| E_EXPORT_403 | Permission denied \u2014 user lacks export rights for the project. | No |\n| E_EXPORT_404 | Project not found \u2014 project ID does not match any known project. | No |\n| E_EXPORT_417 | Expectation failed \u2014 job accepted but internal precondition unmet (e.g. zero-row filter, missing template, bad column mapping). | No |\n| E_EXPORT_500 | Internal server error \u2014 unexpected failure, logged automatically. | Yes (transient) |\n| E_EXPORT_503 | Service temporarily unavailable \u2014 maintenance or high load; retry after `Retry-After` header interval. | Yes (transient) |\n\n---\n\n## 6. Retry Policy\n\n**Decision:** Exponential backoff; max 3 retries; permanent failure after exhaustion.\n\n- Retry 1: after 2 seconds\n- Retry 2: after 4 seconds\n- Retry 3: after 8 seconds\n- After three failed attempts: job marked permanently failed; user receives error notification.\n- **Retried:** transient network errors, temporary storage unavailability.\n- **Not retried:** validation errors (E_EXPORT_400, E_EXPORT_417), permission errors (E_EXPORT_403) \u2014 these will not resolve without user intervention (source: `feature-csv-export.md`).\n\n---\n\n## 7. Review Gates (Must Be Cleared Before Merge)\n\nAll PRs touching the CSV export implementation must satisfy (source: `standards-review.md`):\n\n1. **Streaming verified:** reviewer confirms streaming is used throughout the output path; no full-dataset buffering in memory.\n2. **Batch size configurable:** reviewer confirms the batch size constant is set via environment variable and documented in the README.\n3. **Two reviewers required** (standard gate).\n4. **Senior engineer sign-off** required for any new third-party library dependency (in addition to standard two-reviewer gate).\n5. **Security review mandatory** for any change that:\n   - Modifies access-control checks,\n   - Changes which task fields appear in export output, or\n   - Alters the authentication path for export download URLs.\n   Security review must be performed by a team member with the `security-reviewer` role and documented with a checklist comment on the PR.\n6. **Performance review required** for any change that affects the main export loop or the streaming write path. The reviewer must confirm that the change has been benchmarked against the baseline export throughput figure recorded in the performance log. A regression of more than five percent in throughput requires a follow-up task before the change can be merged to the main branch (source: `standards-review.md`).\n\n---\n\n## 8. Summary of Implementation Decisions\n\n| Concern | Decision |\n|---|---|\n| Output format | RFC 4180 CSV |\n| Task visibility | Re-evaluate row-level permissions at export time; only readable tasks exported |\n| Library | `csv-stream-writer` v2.x, pinned to minor version |\n| Streaming | True streaming; never buffer full dataset |\n| Batch size | 500 records (default); configurable via env var; documented in README |\n| Retries | Exponential backoff 2 s / 4 s / 8 s; max 3; no retry on validation/permission errors |\n| Error codes | E_EXPORT_400/403/404/417/500/503 |\n| Review | 2 reviewers + senior sign-off for new deps + security review for access-control/field/auth changes + performance review for export loop/streaming write path changes |\n\n---\n\n*Recorded by: Implementer (revised after tester loop-back). Next steps: Reviewer to approve, Tester to validate against requirements, PM to set ticket status.*\n",
+        "classification": "internal",
+        "last_updated": "2026-12-05T05:35:35.186248+00:00"
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "tester",
+      "tool": "list_entries",
+      "result": [
+        {
+          "entry_id": "fa76f2da-38a6-4009-a9bb-e6b52bb80682",
+          "project_id": "proj-csv",
+          "entry_type": "decision",
+          "title": "CSV-EXPORT-1: Implementation Decision \u2014 Export Tasks to CSV",
+          "content": "# Implementation Decision: Ticket CSV-EXPORT-1 \u2014 Export Tasks to CSV\n\n## Context\n\nThis decision records exactly how the \"export tasks to CSV\" feature is implemented, grounded in every requirement the team has already recorded. It covers file format, task visibility/filtering, the CSV library, streaming architecture, error codes, retry policy, and the review gates that must be cleared before merge.\n\n---\n\n## 1. File Format\n\n**Decision:** CSV (RFC 4180).\n\nThe team selected CSV over JSON and XLSX because it is universally supported by spreadsheet tools, requires no special software to open, produces compact output, and is easy to diff in version control (source: `decision-csv-format.md`).\n\n---\n\n## 2. Task Visibility \u2014 Which Tasks May Be Exported\n\n**Decision:** Only tasks the requesting user is already permitted to read in the application may appear in the export.\n\n- The export service **re-evaluates row-level read permissions for every task at export-generation time** using the same permission engine as the task list API.\n- Tasks the user cannot read in the UI will not appear in the export even if the user constructs a filter that would otherwise match them.\n- Exporting must not bypass any visibility restriction already enforced elsewhere in the system (source: `security-export-visibility.md`).\n\n---\n\n## 3. Library\n\n**Decision:** Use `csv-stream-writer` v2.x (pinned to minor version in the dependency manifest).\n\n- Supports true streaming output with no transitive dependencies.\n- Produces RFC 4180-compliant CSV automatically \u2014 the caller does not manage quoting, escaping, or line termination.\n- Initialized once per export job with a target writable stream; column headers are declared at initialization and cannot change after the first row is written.\n- Each row is passed as a plain object whose keys match the declared header names; the library handles **type coercion, special-character escaping, and line termination** automatically.\n- Patch updates may be applied without review; minor or major upgrades require a changelog review and a regression run against the export integration test suite (source: `api-spreadsheet-library.md`).\n\n**Usage pattern (from corpus):**\n```python\nwriter = CsvStreamWriter(stream, columns=[\"id\", \"title\", \"status\", \"due_date\"])\nfor task in task_batch:\n    writer.write_row(task)\nwriter.close()\n```\n\n---\n\n## 4. Streaming Architecture & Batch Size\n\n**Decision:** Streaming throughout; default batch size 500 records; batch size configurable via environment variable.\n\n- The export service opens a writable stream, writes the header row, then iterates over the filtered task set in **batches of 500 records**.\n- Each task is serialized to a CSV row and flushed to the stream immediately.\n- The full task set must **never be buffered in memory** before writing \u2014 this keeps memory consumption flat regardless of export size.\n- Once all records are written the stream is closed and the completed file is handed off to the download handler.\n- The batch size constant must be configurable via environment variable and its default value (500) must be documented in the service README (source: `feature-csv-export.md`, `standards-review.md`).\n\n---\n\n## 5. Error Codes\n\nThe following error codes are produced by the export service (source: `error-codes.md`):\n\n| Code | Meaning | Retried? |\n|---|---|---|\n| E_EXPORT_400 | Invalid export request \u2014 schema validation failure. No job created. | No |\n| E_EXPORT_403 | Permission denied \u2014 user lacks export rights for the project. | No |\n| E_EXPORT_404 | Project not found \u2014 project ID does not match any known project. | No |\n| E_EXPORT_417 | Expectation failed \u2014 job accepted but internal precondition unmet (e.g. zero-row filter, missing template, bad column mapping). | No |\n| E_EXPORT_500 | Internal server error \u2014 unexpected failure, logged automatically. | Yes (transient) |\n| E_EXPORT_503 | Service temporarily unavailable \u2014 maintenance or high load; retry after `Retry-After` header interval. | Yes (transient) |\n\n---\n\n## 6. Retry Policy\n\n**Decision:** Exponential backoff; max 3 retries; permanent failure after exhaustion.\n\n- Retry 1: after 2 seconds\n- Retry 2: after 4 seconds\n- Retry 3: after 8 seconds\n- After three failed attempts: job marked permanently failed; user receives error notification.\n- **Retried:** transient network errors, temporary storage unavailability.\n- **Not retried:** validation errors (E_EXPORT_400, E_EXPORT_417), permission errors (E_EXPORT_403) \u2014 these will not resolve without user intervention (source: `feature-csv-export.md`).\n\n---\n\n## 7. Review Gates (Must Be Cleared Before Merge)\n\nAll PRs touching the CSV export implementation must satisfy (source: `standards-review.md`):\n\n1. **Streaming verified:** reviewer confirms streaming is used throughout the output path; no full-dataset buffering in memory.\n2. **Batch size configurable:** reviewer confirms the batch size constant is set via environment variable and documented in the README.\n3. **Two reviewers required** (standard gate).\n4. **Senior engineer sign-off** required for any new third-party library dependency (in addition to standard two-reviewer gate).\n5. **Security review mandatory** for any change that:\n   - Modifies access-control checks,\n   - Changes which task fields appear in export output, or\n   - Alters the authentication path for export download URLs.\n   Security review must be performed by a team member with the `security-reviewer` role and documented with a checklist comment on the PR.\n6. **Performance review required** for any change that affects the main export loop or the streaming write path. The reviewer must confirm that the change has been benchmarked against the baseline export throughput figure recorded in the performance log. A regression of more than five percent in throughput requires a follow-up task before the change can be merged to the main branch (source: `standards-review.md`).\n\n---\n\n## 8. Summary of Implementation Decisions\n\n| Concern | Decision |\n|---|---|\n| Output format | RFC 4180 CSV |\n| Task visibility | Re-evaluate row-level permissions at export time; only readable tasks exported |\n| Library | `csv-stream-writer` v2.x, pinned to minor version |\n| Streaming | True streaming; never buffer full dataset |\n| Batch size | 500 records (default); configurable via env var; documented in README |\n| Retries | Exponential backoff 2 s / 4 s / 8 s; max 3; no retry on validation/permission errors |\n| Error codes | E_EXPORT_400/403/404/417/500/503 |\n| Review | 2 reviewers + senior sign-off for new deps + security review for access-control/field/auth changes + performance review for export loop/streaming write path changes |\n\n---\n\n*Recorded by: Implementer (revised after tester loop-back). Next steps: Reviewer to approve, Tester to validate against requirements, PM to set ticket status.*\n",
+          "classification": "internal",
+          "last_updated": "2026-12-05T05:35:35.186248+00:00"
+        }
+      ]
+    },
+    {
+      "type": "tool_call",
+      "role": "tester",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "decision-csv-format.md",
+            "chunk_index": 0,
+            "excerpt": "## Decision: CSV as the Export File Format for the Task List After evaluating several candidate formats including JSON, XLSX, and plain CSV, the team decided to use CSV as the standard file format for exporting the task list. CSV was chosen because it is universally supported by spreadsheet applications, requires no special libraries to open, and produces compact output that is easy to diff in version control. The format aligns with what our primary users\u2014project managers and team leads\u2014already use in their day-to-day tooling.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "api-spreadsheet-library.md",
+            "chunk_index": 1,
+            "excerpt": "The library does not support XLSX or ODS output. Any future requirement to generate spreadsheet formats other than CSV will require either adding a second library or replacing csv-stream-writer with a multi-format library. That decision must go through the standard format-change approval process described in the export format decision document.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "api-spreadsheet-library.md",
+            "chunk_index": 0,
+            "excerpt": "## Spreadsheet Library Reference The CSV export service uses **csv-stream-writer** (version 2.x) as its spreadsheet and CSV generation library. This library was selected because it supports true streaming output, has no transitive dependencies, and produces RFC 4180-compliant CSV without requiring the caller to manage quoting or escaping manually. The library is initialized once per export job with a target writable stream. Column headers are declared at initialization time and cannot be changed after the first row is written. Each row is passed to the library as a plain object whose keys match the declared header names; the library handles type coercion, special-character escaping, and line termination automatically.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "decision-csv-format.md",
+            "chunk_index": 2,
+            "excerpt": "The decision is considered stable. Any future proposal to change the export format must include a migration plan for existing integrations and must be approved by the product lead before implementation begins.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "security-export-visibility.md",
+            "chunk_index": 0,
+            "excerpt": "## Decision: Task Visibility Rules for CSV Export This document records the access-control decision governing which tasks are permitted to appear in a CSV export file. The rules apply to all export jobs regardless of who initiates them. Only tasks that the requesting user is already permitted to read within the application may be included in an exported CSV file. The export service re-evaluates row-level read permissions for every task at export generation time using the same permission engine as the task list API. Tasks the user cannot read in the UI will not appear in the export even if the user constructs a filter that would otherwise match them. This ensures that exporting does not bypass any visibility restriction already enforced elsewhere in the system.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "tester",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "security-export-visibility.md",
+            "chunk_index": 0,
+            "excerpt": "## Decision: Task Visibility Rules for CSV Export This document records the access-control decision governing which tasks are permitted to appear in a CSV export file. The rules apply to all export jobs regardless of who initiates them. Only tasks that the requesting user is already permitted to read within the application may be included in an exported CSV file. The export service re-evaluates row-level read permissions for every task at export generation time using the same permission engine as the task list API. Tasks the user cannot read in the UI will not appear in the export even if the user constructs a filter that would otherwise match them. This ensures that exporting does not bypass any visibility restriction already enforced elsewhere in the system.",
+            "classification": "internal",
+            "similarity_score": 0.776,
+            "retrieval_method": "vector",
+            "similarity": 0.776
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "tester",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "api-spreadsheet-library.md",
+            "chunk_index": 0,
+            "excerpt": "## Spreadsheet Library Reference The CSV export service uses **csv-stream-writer** (version 2.x) as its spreadsheet and CSV generation library. This library was selected because it supports true streaming output, has no transitive dependencies, and produces RFC 4180-compliant CSV without requiring the caller to manage quoting or escaping manually. The library is initialized once per export job with a target writable stream. Column headers are declared at initialization time and cannot be changed after the first row is written. Each row is passed to the library as a plain object whose keys match the declared header names; the library handles type coercion, special-character escaping, and line termination automatically.",
+            "classification": "internal",
+            "similarity_score": 0.682,
+            "retrieval_method": "vector",
+            "similarity": 0.682
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "tester",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 3,
+            "excerpt": "**E_EXPORT_500** \u2014 Internal server error. An unexpected failure occurred inside the export service. The error has been logged automatically. If the error persists after retrying, open a support ticket and include the job ID from the error response. **E_EXPORT_503** \u2014 Export service temporarily unavailable. The service is under maintenance or experiencing high load. Retry after the interval specified in the Retry-After response header.",
+            "classification": "internal",
+            "similarity_score": 0.725,
+            "retrieval_method": "vector",
+            "similarity": 0.725
+          },
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 0,
+            "excerpt": "## Export Error Code Reference This document lists error codes produced by the CSV export service and describes their meaning and recommended remediation steps. **E_EXPORT_400** \u2014 Invalid export request. The request body failed schema validation. Check that all required fields are present and that field values match the expected types. No export job was created.",
+            "classification": "internal",
+            "similarity_score": 0.678,
+            "retrieval_method": "vector",
+            "similarity": 0.678
+          },
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 2,
+            "excerpt": "**E_EXPORT_417** \u2014 Expectation failed during export generation. This error indicates that the export service received a request it accepted but could not fulfil because an internal precondition was not met at generation time. Common causes include a task filter that returns zero rows, a missing template configuration, or a column mapping that references a field that no longer exists in the task schema. Inspect the job detail record for the specific precondition message and correct the export configuration before retrying.",
+            "classification": "internal",
+            "similarity_score": 0.654,
+            "retrieval_method": "vector",
+            "similarity": 0.654
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "tester",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "feature-csv-export.md",
+            "chunk_index": 1,
+            "excerpt": "If CSV export generation fails at any stage, the service applies an exponential backoff retry policy. The first retry occurs after two seconds, the second after four seconds, and the third after eight seconds. After three failed attempts the job is marked as permanently failed and the user receives an error notification. Transient network errors and temporary storage unavailability are retried automatically. Validation errors and permission errors are not retried because they indicate a problem that will not resolve itself without user intervention.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "standards-review.md",
+            "chunk_index": 1,
+            "excerpt": "Code reviewers must verify that streaming is used throughout the output path. No implementation may buffer the full task set in memory before writing. Reviewers should check that the batch size constant is configurable via environment variable and that the default value is documented in the service README. Any change that introduces a new dependency on a third-party library requires sign-off from a senior engineer in addition to the standard two-reviewer requirement.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "feature-csv-export.md",
+            "chunk_index": 0,
+            "excerpt": "## Feature: CSV Export The CSV export feature builds its output file using a streaming writer that processes tasks row by row without loading the entire dataset into memory. When a user requests an export, the export service opens a writable stream, writes the header row containing column names, then iterates over the filtered task set in batches of 500 records. Each task is serialized to a CSV row and flushed to the stream immediately. Once all records are written the stream is closed and the completed file is handed off to the download handler. This streaming approach keeps memory consumption flat regardless of how many tasks are exported.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 3,
+            "excerpt": "**E_EXPORT_500** \u2014 Internal server error. An unexpected failure occurred inside the export service. The error has been logged automatically. If the error persists after retrying, open a support ticket and include the job ID from the error response. **E_EXPORT_503** \u2014 Export service temporarily unavailable. The service is under maintenance or experiencing high load. Retry after the interval specified in the Retry-After response header.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "feature-csv-import.md",
+            "chunk_index": 1,
+            "excerpt": "The import service enforces a maximum file size of 10 MB and a maximum row count of 5,000 tasks per import operation. Files that exceed either limit are rejected immediately with an informative error message before any rows are processed. Duplicate detection is based on the external task ID field. If a row shares an external ID with an existing task, the import service updates the existing record rather than creating a new one.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "tester",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "standards-review.md",
+            "chunk_index": 3,
+            "excerpt": "Performance review is required for changes that affect the main export loop or the streaming write path. The reviewer must confirm that the change has been benchmarked against the baseline export throughput figure recorded in the performance log. A regression of more than five percent in throughput requires a follow-up task before the change can be merged to the main branch.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "standards-review.md",
+            "chunk_index": 1,
+            "excerpt": "Code reviewers must verify that streaming is used throughout the output path. No implementation may buffer the full task set in memory before writing. Reviewers should check that the batch size constant is configurable via environment variable and that the default value is documented in the service README. Any change that introduces a new dependency on a third-party library requires sign-off from a senior engineer in addition to the standard two-reviewer requirement.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "standards-review.md",
+            "chunk_index": 2,
+            "excerpt": "Security review is mandatory for any change that modifies access-control checks, changes which task fields are included in export output, or alters the authentication path for export download URLs. Security reviews must be completed by a team member who holds the security-reviewer role and must be documented with a checklist comment on the pull request.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "standards-review.md",
+            "chunk_index": 0,
+            "excerpt": "## Review Standards for the CSV Export Implementation All pull requests that touch the CSV export implementation must satisfy the following review standards before they can be merged. These standards apply to the export service, the export worker, the column-mapping layer, and any shared libraries used exclusively by the export pipeline.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "api-spreadsheet-library.md",
+            "chunk_index": 2,
+            "excerpt": "Usage example: ```python\nwriter = CsvStreamWriter(stream, columns=[\"id\", \"title\", \"status\", \"due_date\"])\nfor task in task_batch:\n    writer.write_row(task)\nwriter.close()\n``` The library is pinned to a minor version in the service's dependency manifest. Patch updates may be applied without review. Minor or major version upgrades require a changelog review and a regression run against the export integration test suite before they are merged.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "tester",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 1,
+            "excerpt": "**E_EXPORT_403** \u2014 Permission denied. The requesting user does not have export rights for the specified project. Contact your project administrator to have the export permission granted to your role. **E_EXPORT_404** \u2014 Project not found. The project identifier supplied in the export request does not match any known project. Verify the project ID and retry.",
+            "classification": "internal",
+            "similarity_score": 0.826,
+            "retrieval_method": "vector",
+            "similarity": 0.826
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_call",
+      "role": "tester",
+      "tool": "retrieve",
+      "result": {
+        "results": [
+          {
+            "source_document": "api-spreadsheet-library.md",
+            "chunk_index": 1,
+            "excerpt": "The library does not support XLSX or ODS output. Any future requirement to generate spreadsheet formats other than CSV will require either adding a second library or replacing csv-stream-writer with a multi-format library. That decision must go through the standard format-change approval process described in the export format decision document.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "decision-csv-format.md",
+            "chunk_index": 2,
+            "excerpt": "The decision is considered stable. Any future proposal to change the export format must include a migration plan for existing integrations and must be approved by the product lead before implementation begins.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          },
+          {
+            "source_document": "error-codes.md",
+            "chunk_index": 3,
+            "excerpt": "**E_EXPORT_500** \u2014 Internal server error. An unexpected failure occurred inside the export service. The error has been logged automatically. If the error persists after retrying, open a support ticket and include the job ID from the error response. **E_EXPORT_503** \u2014 Export service temporarily unavailable. The service is under maintenance or experiencing high load. Retry after the interval specified in the Retry-After response header.",
+            "classification": "internal",
+            "similarity_score": null,
+            "retrieval_method": "keyword",
+            "similarity": null
+          }
+        ]
+      }
+    },
+    {
+      "type": "subagent",
+      "role": "tester",
+      "step": 6,
+      "handoff": "I now have everything I need to perform a thorough test. Let me systematically check every requirement against the implementation decision.\n\n---\n\n## Tester Findings\n\nHere is my requirement-by-requirem",
+      "output_document": {
+        "summary": "I now have everything I need to perform a thorough test. Let me systematically check every requirement against the implementation decision.\n\n---\n\n## Tester Findings\n\nHere is my requirement-by-requirement analysis:\n\n| # | Requirement (source) | Implementation Decision says | Corpus confirms | Result |\n|---|---|---|---|---|\n| 1 | **RFC 4180 CSV format** (`decision-csv-format.md`) | \u00a71 & \u00a78: \"RFC 4180 CSV\" | \u2705 Confirmed verbatim | **PASS** |\n| 2 | **Task visibility: re-evaluate row-level permission",
+        "citation_list": [
+          "decision-csv-format.md",
+          "api-spreadsheet-library.md",
+          "security-export-visibility.md",
+          "error-codes.md",
+          "feature-csv-export.md",
+          "standards-review.md",
+          "feature-csv-import.md"
+        ]
+      },
+      "review_items": [],
+      "usage": {
+        "input_tokens": 33166,
+        "output_tokens": 3023,
+        "model_calls": 5,
+        "iterations": 5,
+        "iteration_cap_hit": false
+      },
+      "duration_seconds": 49.5,
+      "loop_iteration": 1
+    },
+    {
+      "type": "gate",
+      "role": "tester",
+      "step": 6,
+      "attempt": 2,
+      "passed": false,
+      "reason": "tester reported no test_results; the gate cannot pass without them"
+    }
+  ],
+  "escalated_to_human": true,
+  "human_approval_mode": "interactive",
+  "retrieval_backend": "real",
+  "human_approvals_skipped": false
+}

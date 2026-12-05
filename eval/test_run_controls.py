@@ -56,7 +56,8 @@ def _usage(inp, out):
 
 def _final_response(inp=100, out=20):
     text = ('Done.\n```json\n{"handoff": "next", "output_document": '
-            '{"summary": "ok", "citation_list": []}, "review_items": []}\n```')
+            '{"summary": "ok", "citation_list": [], '
+            '"test_results": [{"requirement": "r1", "result": "pass"}]}, "review_items": []}\n```')
     return types.SimpleNamespace(
         usage=_usage(inp, out),
         content=[types.SimpleNamespace(type="text", text=text)],
@@ -81,6 +82,10 @@ class FakeClient:
     def create(self, **kwargs):
         self.calls += 1
         item = self.script.pop(0) if self.script else self.default
+        if item is None:
+            # PR #26 review: an exhausted script must fail the test clearly, not hand the
+            # orchestrator a None that breaks somewhere deep inside it.
+            raise AssertionError(f"FakeClient script exhausted after {self.calls - 1} call(s) and no default set")
         if isinstance(item, Exception):
             raise item
         return item

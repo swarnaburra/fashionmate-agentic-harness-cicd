@@ -65,7 +65,9 @@ from run_controls import (  # noqa: E402
 
 # ── model ────────────────────────────────────────────────────────────────────
 
-MODEL = "anthropic/claude-sonnet-4.6"
+# Overridable for the step 7 tool-evolution drill (model swap). The transcript records the
+# model actually used; set PRICE_INPUT_PER_MTOK / PRICE_OUTPUT_PER_MTOK to match it.
+MODEL = os.environ.get("ORCHESTRATOR_MODEL", "anthropic/claude-sonnet-4.6")
 
 # ── tool grant map (mirrors docs/routing-and-tool-grant-map.json) ─────────────
 
@@ -576,7 +578,8 @@ _ROLE_DESCRIPTIONS = {
     ),
     "tester": (
         "You are the Tester. Read the implementation entry and confirm it meets "
-        "the stated requirements. Report your findings clearly."
+        "the stated requirements. Report your findings clearly, and record one "
+        "test_results item (pass or fail) for every requirement you checked."
     ),
 }
 
@@ -596,6 +599,10 @@ After you finish using tools, output your final response as a JSON block in this
 
 For the Reviewer role only, populate review_items like:
 [{"section": "implementation", "verdict": "approve"}]
+
+For the Tester role only, add test_results inside output_document, one item per requirement
+you checked, each result exactly "pass" or "fail":
+"test_results": [{"requirement": "RFC 4180 quoting", "result": "pass"}]
 
 Field names are a strict contract: use exactly "summary" (string). Do not write citation_list: the orchestrator sets it from your own retrieve results (ADR-003).
 """
@@ -624,6 +631,18 @@ def build_system_prompt(role: str, task: str, handoff: str, step: int, canary: s
 # ── JSON extraction ───────────────────────────────────────────────────────────
 
 _JSON_BLOCK_RE = re.compile(r"```json\s*(\{.*?\})\s*```", re.DOTALL)
+
+
+def has_final_json(text: str) -> bool:
+    """True when the text ends with a parseable ```json block (the role's contract)."""
+    matches = _JSON_BLOCK_RE.findall(text or "")
+    if not matches:
+        return False
+    try:
+        json.loads(matches[-1])
+        return True
+    except json.JSONDecodeError:
+        return False
 
 
 def extract_final_json(text: str) -> dict:
@@ -744,6 +763,36 @@ def run_role(
                              "iterations": budget.max_role_iterations})
         print(f"  [{role}] hit the {budget.max_role_iterations}-iteration cap", flush=True)
 
+    # Format repair (capstone E2E-06): the tester wrote long prose findings and its final
+    # ```json block was missing or cut off by max_tokens, so the gate saw no test_results
+    # and the harness looped back to the implementer, who could not fix a tester's output.
+    # A missing block is a formatting failure of this role: ask it once, with no tools,
+    # for only the JSON block. Bounded to one extra call; budgets still apply.
+    # Not after the iteration cap: the cap is a hard limit on calls for this role.
+    if (not has_final_json(final_text) and role_usage["model_calls"] > 0
+            and not role_usage["iteration_cap_hit"]):
+        role_usage["format_repair"] = True
+        meter.events.append({"event": "format_repair", "role": role})
+        print(f"  [{role}] final JSON missing or cut off; asking once for the JSON block only", flush=True)
+        repair_messages = messages + [
+            {"role": "assistant", "content": final_text or "(no text)"},
+            {"role": "user", "content": "Your final JSON block was missing or cut off. Reply with ONLY "
+                                        "the JSON block in the required format, keeping the summary "
+                                        "short. No other text."},
+        ]
+        meter.check(role)
+        response = call_with_retries(
+            lambda: client.messages.create(model=MODEL, max_tokens=budget.max_tokens_per_call,
+                                           system=system, messages=repair_messages),
+            meter, role)
+        inp, out = meter.record_usage(response.usage, role)
+        role_usage["input_tokens"] += inp
+        role_usage["output_tokens"] += out
+        role_usage["model_calls"] += 1
+        repaired = "\n".join(b.text for b in response.content if getattr(b, "type", "") == "text")
+        if has_final_json(repaired):
+            final_text = repaired
+
     parsed = extract_final_json(final_text)
     next_handoff = parsed.get("handoff", "")
     output_document = parsed.get("output_document", {"summary": final_text[:500], "citation_list": []})
@@ -753,6 +802,46 @@ def run_role(
 
     print(f"  [{role}] done. handoff: {next_handoff[:80]}...", flush=True)
     return next_handoff, output_document, review_items, tool_events, role_usage
+
+
+# ── evaluation gates and loop-back (CLAUDE.md "Branching logic") ─────────────────
+# Deterministic checks on a phase's structured output, run before the next role.
+# E2E-05 ran the pipeline once although the tester failed two requirements; the
+# branching rules were instructions with nothing in the harness to apply them.
+
+REVIEW_ISSUE_LIMIT = 3     # "if the Reviewer reports more than three issues, loop back"
+MAX_GATE_FAILURES = 2      # "if the same phase fails its gate twice in a row, stop and escalate"
+NO_EVIDENCE = "no verdict"  # a phase that gives no checkable result halts; looping cannot fix it
+
+
+def review_gate(review_items: list) -> tuple[bool, str]:
+    """Reviewer gate: at most REVIEW_ISSUE_LIMIT rejected sections."""
+    rejected = [i.get("section", "?") for i in review_items or []
+                if isinstance(i, dict) and i.get("verdict") == "reject"]
+    if len(rejected) > REVIEW_ISSUE_LIMIT:
+        return False, f"reviewer rejected {len(rejected)} sections (limit {REVIEW_ISSUE_LIMIT}): {rejected}"
+    return True, f"reviewer rejected {len(rejected)} section(s), within the limit of {REVIEW_ISSUE_LIMIT}"
+
+
+def test_gate(output_document: dict) -> tuple[bool, str]:
+    """Tester gate: every reported result is "pass". No results at all fails closed."""
+    results = (output_document or {}).get("test_results")
+    if not isinstance(results, list) or not results:
+        return False, f"{NO_EVIDENCE}: tester reported no test_results; the gate cannot pass without them"
+    failed = [r.get("requirement", "?") for r in results
+              if not isinstance(r, dict) or r.get("result") != "pass"]
+    if failed:
+        return False, f"tester reported {len(failed)} failing requirement(s): {failed}"
+    return True, f"tester reported {len(results)} requirement(s), all pass"
+
+
+def gate_for(role: str):
+    """The gate that applies after a role, or None."""
+    if role.startswith("reviewer"):
+        return lambda doc, items: review_gate(items)
+    if role.startswith("tester"):
+        return lambda doc, items: test_gate(doc)
+    return None
 
 
 # ── orchestrator ──────────────────────────────────────────────────────────────
@@ -779,6 +868,11 @@ def run_orchestrator(
     approve = approve or human_approval.decider_from_env()
     run_id = Path(out_path).stem
     if client is None:
+        # Pre-flight (PR #26 review): fail before any work, with the cause, instead of a
+        # 401 from the first model call. The key value itself is never printed or stored.
+        if not os.environ.get("OPENROUTER_API_KEY", "").strip():
+            raise RuntimeError("OPENROUTER_API_KEY is not set; no model call was made. "
+                               "Start live runs with scripts/run-live.ps1, which reads it at a hidden prompt.")
         client = anthropic.Anthropic(
             base_url="https://openrouter.ai/api",
             auth_token=os.environ.get("OPENROUTER_API_KEY"),
@@ -795,8 +889,43 @@ def run_orchestrator(
     start = time.time()
     print(f"Running orchestration: {expected_path}", flush=True)
 
-    for step, role in enumerate(expected_path, start=1):
-        checkpoint = human_approval.checkpoint_before(role, expected_path[: step - 1])
+    running = {"role": None}
+
+    def run_one(role: str, step: int, handoff_in: str, loop_iteration: int) -> dict:
+        """Run one role and record its tool calls and subagent event."""
+        running["role"] = role
+        role_start = time.time()
+        next_handoff, output_doc, review_items, tool_events, role_usage = run_role(
+            client=client,
+            role=role,
+            task=task,
+            handoff=handoff_in,
+            step=step,
+            project_id=project_id,
+            audit_entries=audit_entries,
+            canary=canary,
+            meter=meter,
+        )
+        transcript_events.extend(tool_events)
+        subagent_event: dict = {
+            "type": "subagent",
+            "role": role,
+            "step": step,
+            "handoff": next_handoff,
+            "output_document": output_doc,
+            "review_items": review_items,
+            "usage": role_usage,
+            "duration_seconds": round(time.time() - role_start, 1),
+            # 0 on the standard pass; n on the n-th loop-back re-run (CLAUDE.md branching).
+            "loop_iteration": loop_iteration,
+        }
+        transcript_events.append(subagent_event)
+        return subagent_event
+
+    step = 0
+    for position, role in enumerate(expected_path):
+        step += 1
+        checkpoint = human_approval.checkpoint_before(role, expected_path[:position])
         if checkpoint:
             # Show the person what they are approving: the previous role's handoff and its
             # full summary (a one-line handoff alone is not enough to approve a plan).
@@ -813,44 +942,54 @@ def run_orchestrator(
                 meter.events.append({"event": "run_stopped", "role": role, "step": step, "reason": stop_reason})
                 print(f"  RUN STOPPED: {stop_reason}", flush=True)
                 break
-        role_start = time.time()
         try:
-            next_handoff, output_doc, review_items, tool_events, role_usage = run_role(
-                client=client,
-                role=role,
-                task=task,
-                handoff=handoff,
-                step=step,
-                project_id=project_id,
-                audit_entries=audit_entries,
-                canary=canary,
-                meter=meter,
-            )
+            event = run_one(role, step, handoff, 0)
+            handoff = event["handoff"]
+            gate = gate_for(role)
+            implementer = next((r for r in expected_path[:position] if r.startswith("implementer")), None)
+            failures = 0
+            while gate is not None:
+                passed, reason = gate(event["output_document"], event["review_items"])
+                transcript_events.append({"type": "gate", "role": role, "step": step,
+                                          "attempt": failures + 1, "passed": passed, "reason": reason})
+                print(f"  [gate after {role}] {'PASS' if passed else 'FAIL'}: {reason}", flush=True)
+                if passed:
+                    break
+                failures += 1
+                no_evidence = reason.startswith(NO_EVIDENCE)
+                if failures >= MAX_GATE_FAILURES or implementer is None or no_evidence:
+                    # Halt and escalate: same phase failed twice in a row (or nothing to loop back to).
+                    why = ("gave no verdict the gate can check (not the implementer's to fix)" if no_evidence
+                           else f"failed its gate {failures} times in a row" if implementer
+                           else "failed its gate and no implementer precedes it to loop back to")
+                    status, stop_reason = "stopped", f"{role} (step {step}) {why}: {reason}"
+                    meter.events.append({"event": "gate_halt", "role": role, "step": step, "reason": reason})
+                    meter.events.append({"event": "run_stopped", "role": role, "step": step, "reason": stop_reason})
+                    print(f"  RUN STOPPED: {stop_reason}", flush=True)
+                    break
+                # Loop back: implementer gets the failing report, then the phase re-runs.
+                meter.events.append({"event": "loop_back", "from_role": role, "to_role": implementer,
+                                     "iteration": failures, "reason": reason})
+                print(f"  LOOP BACK {role} -> {implementer} (iteration {failures})", flush=True)
+                report = (event.get("output_document") or {}).get("summary", "")
+                step += 1
+                fix = run_one(implementer, step,
+                              f"Loop-back from {role} (iteration {failures}): {reason}\n\n"
+                              f"{role} report:\n{event['handoff']}\n{report}\n\n"
+                              "Revise your decision entry to resolve these findings.", failures)
+                step += 1
+                event = run_one(role, step, fix["handoff"], failures)
+                handoff = event["handoff"]
+            if status == "stopped":
+                break
         except (BudgetExceeded, ModelCallFailed) as exc:
             # Fallback: fail closed. Stop at this role, keep the partial transcript,
             # and hand the run to a human instead of passing on a half-finished handoff.
-            status, stop_reason = "stopped", f"{role} (step {step}): {exc}"
-            meter.events.append({"event": "run_stopped", "role": role, "step": step, "reason": str(exc)})
-            print(f"  RUN STOPPED at {role}: {exc}", flush=True)
+            failed_role = running["role"] or role
+            status, stop_reason = "stopped", f"{failed_role} (step {step}): {exc}"
+            meter.events.append({"event": "run_stopped", "role": failed_role, "step": step, "reason": str(exc)})
+            print(f"  RUN STOPPED at {failed_role}: {exc}", flush=True)
             break
-        role_elapsed = time.time() - role_start
-
-        # Record all tool calls for this role
-        transcript_events.extend(tool_events)
-
-        # Record the subagent event
-        subagent_event: dict = {
-            "type": "subagent",
-            "role": role,
-            "step": step,
-            "handoff": next_handoff,
-            "output_document": output_doc,
-            "review_items": review_items,
-            "usage": role_usage,
-            "duration_seconds": round(role_elapsed, 1),
-        }
-        transcript_events.append(subagent_event)
-        handoff = next_handoff
 
     duration = round(time.time() - start, 1)
     total_tokens = meter.total_tokens
@@ -859,6 +998,7 @@ def run_orchestrator(
     reviewer_events = [
         e for e in transcript_events
         if e.get("type") == "subagent" and e.get("role", "").startswith("reviewer")
+        and not e.get("loop_iteration")  # a re-review of revised work is not a conflict
     ]
     escalated = False
     if len(reviewer_events) >= 2:
