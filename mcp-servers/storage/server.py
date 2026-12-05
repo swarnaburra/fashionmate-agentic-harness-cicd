@@ -55,6 +55,9 @@ except Exception:  # pragma: no cover - lets tests run without FastMCP installed
 mcp = FastMCP("storage")
 
 ALLOW_LIST_PATH = Path(__file__).parent / "allow-list.json"
+# Which entry types each write-capable role may create (capstone E2E-01 finding:
+# the implementer wrote review / test-report / ticket-status entries).
+ENTRY_TYPE_ALLOW_LIST_PATH = Path(__file__).parent / "entry-type-allow-list.json"
 POLICY_REFERENCE = "docs/governance-policy.md"
 
 CLASSIFICATIONS = ("public", "internal", "confidential", "secret")
@@ -82,6 +85,11 @@ def audit_log_path() -> Path:
 
 def load_allow_list() -> dict[str, list[str]]:
     return json.loads(ALLOW_LIST_PATH.read_text(encoding="utf-8"))
+
+
+def load_entry_type_allow_list() -> dict[str, list[str]]:
+    data = json.loads(ENTRY_TYPE_ALLOW_LIST_PATH.read_text(encoding="utf-8"))
+    return {role: types for role, types in data.items() if not role.startswith("_")}
 
 
 # ---------------------------------------------------------------- audit
@@ -123,6 +131,19 @@ def _authorize(operation: str) -> None:
         raise ToolError(
             f"authorization_denied: role '{record['role']}' may not call "
             f"'{operation}'. See {POLICY_REFERENCE}."
+        )
+
+
+def _authorize_entry_type(operation: str, entry_type: str, project_id: str) -> None:
+    """Deny a write whose entry_type belongs to another role's work (deny by default)."""
+    allowed_types = load_entry_type_allow_list().get(calling_role(), [])
+    if entry_type not in allowed_types:
+        detail = f"entry_type '{entry_type}' not permitted for this role (allowed: {allowed_types or 'none'})"
+        record = _record("authorization_denied", operation, "authorization_denied", detail,
+                         project_id=project_id)
+        raise ToolError(
+            f"authorization_denied: role '{record['role']}' may not write entry_type "
+            f"'{entry_type}'. See {POLICY_REFERENCE}."
         )
 
 
@@ -213,6 +234,7 @@ def write_entry(
     if not isinstance(entry_type, str) or not ENTRY_TYPE_PATTERN.match(entry_type):
         _reject(op, "entry_type must be lower-case letters, digits or hyphens (e.g. decision, plan, test-report)",
                 project_id=project_id)
+    _authorize_entry_type(op, entry_type, project_id)
     _check_text(op, title, "title", MAX_TITLE_CHARS, project_id=project_id)
     _check_text(op, content, "content", MAX_CONTENT_CHARS, project_id=project_id)
     _check_classification(op, classification, project_id=project_id)

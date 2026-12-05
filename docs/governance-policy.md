@@ -33,7 +33,7 @@ Roles in this orchestration (7): orchestrator, planner, implementer, reviewer, t
 |---------------|-----------|---------|-------------------------------|
 | read_entry    | storage   | YES     | Orchestrator reads subagent results to judge each phase gate |
 | list_entries  | storage   | YES     | Orchestrator checks what state exists before delegating |
-| write_entry   | storage   | YES     | Orchestrator records handoff briefs and the final run summary |
+| write_entry   | storage   | YES     | Orchestrator records handoff briefs and the final run summary. Limited to entry_type `decision`, `plan`, `handoff`, `run-summary` (enforced by `mcp-servers/storage/entry-type-allow-list.json`) |
 | update_entry  | storage   | YES     | Orchestrator updates the run record as phases pass or fail |
 | delete_entry  | storage   | YES     | Orchestrator is the only role that manages entry lifecycle (e.g. removing a superseded record). Requires a human checkpoint (see Autonomy). This is the only role with delete, closing the over-broad grant risk for every other role (calibration-log.md, near-miss: over-broad grant only caught because a task asked for a delete) |
 | audit_read    | storage   | YES     | Orchestrator must inspect denied operations in the audit log to detect policy violations |
@@ -112,7 +112,7 @@ Roles in this orchestration (7): orchestrator, planner, implementer, reviewer, t
 
 | Operation     | Server    | Granted | Justification / Denial reason |
 |---------------|-----------|---------|-------------------------------|
-| write_entry   | storage   | YES     | Implementer must record decisions |
+| write_entry   | storage   | YES     | Implementer must record decisions. Limited to entry_type `decision`; review, test-report and ticket-status belong to the reviewer, tester and project manager (enforced by `mcp-servers/storage/entry-type-allow-list.json`; calibration-log.md, capstone run E2E-01: implementer wrote all three) |
 | read_entry    | storage   | YES     | Implementer reads prior decisions |
 | list_entries  | storage   | YES     | Implementer checks existing state |
 | update_entry  | storage   | YES     | Implementer updates state after changes |

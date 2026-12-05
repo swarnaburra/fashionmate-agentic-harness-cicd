@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import os
 import time
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 
 RETRYABLE_STATUS = {408, 409, 429, 500, 502, 503, 504, 529}
@@ -112,6 +113,7 @@ class RunMeter:
     output_tokens: int = 0
     calls: int = 0
     retries: int = 0
+    human_wait_seconds: float = 0.0
     events: list = field(default_factory=list)
 
     def __post_init__(self) -> None:
@@ -123,7 +125,24 @@ class RunMeter:
 
     @property
     def elapsed(self) -> float:
-        return self.clock() - self.started
+        """Agent run time: wall clock minus time spent waiting on a human checkpoint."""
+        return self.clock() - self.started - self.human_wait_seconds
+
+    @contextmanager
+    def human_wait(self):
+        """Pause the time budget while a person reviews a checkpoint.
+
+        Capstone run E2E-03: the plan approval took ~27 minutes of reading, and the 600 s
+        budget (meant to cap agent run time) stopped the run before the implementer's first
+        call. A careful review must not spend the agents' budget. Tokens and cost are
+        unaffected: no model call happens while the checkpoint is open."""
+        paused_at = self.clock()
+        try:
+            yield
+        finally:
+            waited = self.clock() - paused_at
+            self.human_wait_seconds += waited
+            self.events.append({"event": "human_wait", "seconds": round(waited, 1)})
 
     @property
     def estimated_cost_usd(self) -> float:
@@ -161,6 +180,7 @@ class RunMeter:
             "model_calls": self.calls,
             "retries": self.retries,
             "estimated_cost_usd": self.estimated_cost_usd,
+            "human_wait_seconds": round(self.human_wait_seconds, 1),
         }
 
 

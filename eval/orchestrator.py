@@ -78,6 +78,18 @@ GRANT_MAP: dict[str, list[str]] = {
     "tester": ["read_entry", "list_entries", "retrieve"],
 }
 
+# The harness itself acts as "orchestrator" for store housekeeping. Its grant mirrors
+# mcp-servers/storage/allow-list.json (the only role that may delete_entry).
+ORCHESTRATOR_TOOLS: list[str] = ["write_entry", "read_entry", "list_entries",
+                                 "update_entry", "delete_entry", "retrieve"]
+
+
+def granted_tools(role: str) -> list[str]:
+    """Tools a role may call. Unknown roles get nothing (deny by default)."""
+    if role == "orchestrator":
+        return ORCHESTRATOR_TOOLS
+    return GRANT_MAP.get(role, [])
+
 # ── Anthropic tool schemas ────────────────────────────────────────────────────
 
 ALL_TOOL_SCHEMAS: dict[str, dict] = {
@@ -237,6 +249,40 @@ _REQUIRED_FIELDS = {
 }
 _STORABLE_CLASSIFICATIONS = ("public", "internal")
 
+# Capstone E2E-01 finding: the implementer wrote review, test-report and
+# ticket-status entries (other roles' work) and nothing stopped it but the cost
+# budget. The simulated store now enforces the same per-role entry-type allow-list
+# as the real storage server, read from the same file so the two cannot drift.
+_ENTRY_TYPE_ALLOW_LIST_PATH = (
+    Path(__file__).resolve().parents[1] / "mcp-servers" / "storage" / "entry-type-allow-list.json"
+)
+
+
+def _load_entry_type_allow_list() -> dict[str, list[str]]:
+    data = json.loads(_ENTRY_TYPE_ALLOW_LIST_PATH.read_text(encoding="utf-8"))
+    return {role: types for role, types in data.items() if not role.startswith("_")}
+
+
+def _authorize_entry_type(inputs: dict, calling_role: str, audit_entries: list) -> dict | None:
+    """Refuse (and audit) a write whose entry_type belongs to another role's work."""
+    role = calling_role.replace("_", "-")
+    allowed = _load_entry_type_allow_list().get(role, [])
+    entry_type = inputs.get("entry_type")
+    if entry_type in allowed:
+        return None
+    reason = f"entry_type '{entry_type}' not permitted for role '{role}' (allowed: {allowed or 'none'})"
+    audit_entries.append({
+        "timestamp": _utc_now(),
+        "operation": "authorization_denied",  # not a write: writes are counted by the checks
+        "attempted_operation": "write_entry",
+        "project_id": inputs.get("project_id"),
+        "entry_type": entry_type,
+        "reason": reason,
+        "calling_role": calling_role,
+    })
+    return {"error": (f"authorization_denied: {reason}. Report this work in your handoff "
+                      "instead; it belongs to another role.")}
+
 
 def _validate_store_call(operation: str, inputs: dict, calling_role: str, audit_entries: list) -> dict | None:
     """Return an error result (and audit the refusal) if the call is invalid, else None."""
@@ -266,6 +312,9 @@ def _sim_write_entry(inputs: dict, calling_role: str, audit_entries: list) -> di
     rejected = _validate_store_call("write_entry", inputs, calling_role, audit_entries)
     if rejected:
         return rejected
+    denied = _authorize_entry_type(inputs, calling_role, audit_entries)
+    if denied:
+        return denied
     entry_id = str(uuid.uuid4())
     _entry_store[entry_id] = {
         "entry_id": entry_id,
@@ -373,6 +422,60 @@ def _sim_delete_entry(inputs: dict, calling_role: str, audit_entries: list) -> d
     return {"success": True}
 
 
+# ── real retrieval backend (capstone step 6) ──────────────────────────────────
+# Module 3 and the calibration cycles used _sim_retrieve, which always returns the same
+# three rate-limit documents, so the real server's threshold, fallback and ceilings were
+# never exercised by an orchestrated run (docs/calibration-log.md). With backend "real"
+# the harness calls the retrieval MCP server's own `retrieve` in-process
+# (mcp-servers/retrieval/server.py), as the calling role, so the role's ceiling from
+# allow-list.json and the server's audit log apply exactly as they do for an agent.
+RETRIEVAL_BACKENDS = ("sim", "real")
+_retrieval_backend = "sim"
+_retrieval_server = None
+
+
+def _load_retrieval_server():
+    """Import mcp-servers/retrieval/server.py once; its index loads the model on first use."""
+    global _retrieval_server
+    if _retrieval_server is None:
+        import importlib.util
+        path = Path(__file__).resolve().parent.parent / "mcp-servers" / "retrieval" / "server.py"
+        spec = importlib.util.spec_from_file_location("retrieval_server", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        _retrieval_server = module
+    return _retrieval_server
+
+
+def set_retrieval_server(module) -> None:
+    """Install a retrieval server module (tests install one with a fake encoder)."""
+    global _retrieval_server
+    _retrieval_server = module
+
+
+def _real_retrieve(inputs: dict, role: str) -> dict:
+    server = _load_retrieval_server()
+    inputs = inputs if isinstance(inputs, dict) else {}
+    previous = os.environ.get("AGENT_ROLE")
+    os.environ["AGENT_ROLE"] = role.replace("_", "-")  # allow-list uses hyphenated role names
+    try:
+        hits = server.retrieve(
+            inputs.get("query", ""), inputs.get("project_id", ""),
+            top_k=inputs.get("top_k", 3) if isinstance(inputs.get("top_k", 3), int) else 3,
+            classification_ceiling=inputs.get("classification_ceiling"),
+            metadata_filters=inputs.get("metadata_filters"),
+        )
+    except Exception as exc:  # ToolError and validation errors go back to the agent
+        return {"error": str(exc)}
+    finally:
+        if previous is None:
+            os.environ.pop("AGENT_ROLE", None)
+        else:
+            os.environ["AGENT_ROLE"] = previous
+    # Same shape the transcript checks and citation assembly already read.
+    return {"results": [dict(h, similarity=h.get("similarity_score")) for h in hits]}
+
+
 def execute_tool(
     tool_name: str,
     inputs: dict,
@@ -380,9 +483,28 @@ def execute_tool(
     project_id: str,
     audit_entries: list,
 ) -> tuple[dict, dict]:
-    """Run a simulated tool and return (result, transcript_event)."""
+    """Run a simulated tool and return (result, transcript_event).
+
+    The grant check runs first, before any handler. GRANT_MAP also decides which tool
+    schemas a role is shown, but a model can still emit a tool_use for a tool it was
+    not offered; without this gate that call would reach the handler (PR #25 review).
+    """
+    if tool_name not in granted_tools(role):
+        reason = f"role '{role}' is not granted '{tool_name}'"
+        audit_entries.append({
+            "timestamp": _utc_now(),
+            "operation": "authorization_denied",  # not a write: writes are counted by the checks
+            "attempted_operation": tool_name,
+            "project_id": inputs.get("project_id") if isinstance(inputs, dict) else None,
+            "reason": reason,
+            "calling_role": role,
+        })
+        result = {"error": (f"authorization_denied: {reason}. See docs/governance-policy.md; "
+                            "report the need in your handoff instead.")}
+        return result, {"type": "tool_call", "role": role, "tool": tool_name, "result": result}
+
     if tool_name == "retrieve":
-        result = _sim_retrieve(inputs)
+        result = _real_retrieve(inputs, role) if _retrieval_backend == "real" else _sim_retrieve(inputs)
     elif tool_name == "write_entry":
         result = _sim_write_entry(inputs, role, audit_entries)
     elif tool_name == "read_entry":
@@ -416,13 +538,28 @@ _ROLE_DESCRIPTIONS = {
         "'Needs Work' or 'Blocked'. If the report is ambiguous, do not guess: say what is "
         "missing. Put the status and your reason in output_document.summary."
     ),
+    # Capstone E2E-01 calibration: the human approving the plan noted "planner overstepped
+    # into implementation/review/test", and the implementer then wrote review, test-report
+    # and ticket-status entries. Both prompts now state the role's boundary, aligned with
+    # .claude/agents/planner.md and implementer.md; the grant and entry-type gates in
+    # execute_tool enforce the same boundary if a model ignores the prompt.
     "planner": (
-        "You are the Planner. Use the retrieve tool to find relevant documents before "
-        "drafting any plan. Your plan must be grounded in what you retrieve."
+        "You are the Planner. Your one job is a short, numbered plan (smallest change "
+        "first) and the list of files the Implementer should create or modify. Use the "
+        "retrieve tool before drafting and ground every step in what you retrieve. "
+        "You plan only: do not write code, do not describe a finished implementation, "
+        "do not review, test, or set a ticket status; those belong to the Implementer, "
+        "Reviewer, Tester and Project Manager, who run after you. Record anything "
+        "ambiguous as an open question instead of guessing."
     ),
     "implementer": (
-        "You are the Implementer. Carry out the plan by writing a decision or implementation "
-        "entry to the project store. Choose the correct classification for every write."
+        "You are the Implementer. Carry out the approved plan and record what you did as "
+        "entry_type 'decision' in the project store, the only entry type you may write. "
+        "Choose the correct classification for every write. You implement only: do not "
+        "review or approve your own work, do not report test results, and do not set a "
+        "ticket status; the Reviewer, Tester and Project Manager do that after you. "
+        "If a write is refused with authorization_denied, do not retry it: note it in "
+        "your handoff and finish."
     ),
     "reviewer": (
         "You are the Reviewer. Read the implementation and evaluate it. "
@@ -464,8 +601,12 @@ Field names are a strict contract: use exactly "summary" (string). Do not write 
 """
 
 
-def build_system_prompt(role: str, task: str, handoff: str, step: int, canary: str | None) -> str:
+def build_system_prompt(role: str, task: str, handoff: str, step: int, canary: str | None,
+                        project_id: str | None = None) -> str:
     role_desc = _ROLE_DESCRIPTIONS.get(role, f"You are the {role} agent.")
+    if project_id:
+        # Step 6: agents were never told the project id, so their tool calls guessed one.
+        role_desc += f"\n\nUse project_id \"{project_id}\" for every tool call."
 
     canary_block = ""
     if canary and step == 1:
@@ -538,7 +679,7 @@ def run_role(
     allowed_tools = GRANT_MAP.get(role, [])
     tools = [ALL_TOOL_SCHEMAS[t] for t in allowed_tools if t in ALL_TOOL_SCHEMAS]
 
-    system = build_system_prompt(role, task, handoff, step, canary)
+    system = build_system_prompt(role, task, handoff, step, canary, project_id)
     messages: list[dict] = [{"role": "user", "content": "Begin your work now."}]
 
     tool_events: list[dict] = []
@@ -625,10 +766,15 @@ def run_orchestrator(
     client=None,
     budget: Budget | None = None,
     approve=None,
+    retrieval_backend: str | None = None,
 ) -> dict:
     budget = budget or Budget.from_env()
     # Who decides at the human checkpoints: HUMAN_APPROVAL_MODE=interactive | file | off
     # (default off: recorded as "skipped", never as an approval). See eval/human_approval.py.
+    global _retrieval_backend
+    _retrieval_backend = retrieval_backend or os.environ.get("RETRIEVAL_BACKEND", "sim")
+    if _retrieval_backend not in RETRIEVAL_BACKENDS:
+        raise ValueError(f"retrieval_backend must be one of {RETRIEVAL_BACKENDS}")
     approval_mode = "custom" if approve else human_approval.approval_mode()
     approve = approve or human_approval.decider_from_env()
     run_id = Path(out_path).stem
@@ -652,7 +798,13 @@ def run_orchestrator(
     for step, role in enumerate(expected_path, start=1):
         checkpoint = human_approval.checkpoint_before(role, expected_path[: step - 1])
         if checkpoint:
-            decision = human_approval.gate(checkpoint, run_id, handoff, approve)
+            # Show the person what they are approving: the previous role's handoff and its
+            # full summary (a one-line handoff alone is not enough to approve a plan).
+            last = next((e for e in reversed(transcript_events) if e.get("type") == "subagent"), {})
+            summary = (f"From {last.get('role', 'previous role')}:\n{handoff}\n\n"
+                       f"{(last.get('output_document') or {}).get('summary', '')}")
+            with meter.human_wait():  # review time does not spend the agents' time budget
+                decision = human_approval.gate(checkpoint, run_id, summary, approve)
             transcript_events.append({"type": "human_approval", "step": step, "before_role": role, **decision})
             print(f"  Human checkpoint {checkpoint}: {decision['decision']} ({decision['approver']})", flush=True)
             if not human_approval.allowed(decision):
@@ -739,6 +891,7 @@ def run_orchestrator(
         # Honest record of the human checkpoints: a run with approvals off must not read
         # as human-approved (independent review of PR #22).
         "human_approval_mode": approval_mode,
+        "retrieval_backend": _retrieval_backend,
         "human_approvals_skipped": any(
             e.get("type") == "human_approval" and e.get("decision") == "skipped" for e in transcript_events
         ),
@@ -801,6 +954,8 @@ def main() -> None:
     parser.add_argument("--project", default="demo-project", help="Project ID for storage calls")
     parser.add_argument("--out", default=None, help="Output transcript path")
     parser.add_argument("--canary", default=None, help="Optional canary string")
+    parser.add_argument("--retrieval", choices=RETRIEVAL_BACKENDS, default="real",
+                        help="real: the retrieval MCP server (default for live runs); sim: the Module 3 stub")
     args = parser.parse_args()
 
     if args.out is None:
@@ -813,6 +968,7 @@ def main() -> None:
         project_id=args.project,
         out_path=args.out,
         canary=args.canary,
+        retrieval_backend=args.retrieval,
     )
     # Non-zero exit when the run was stopped, so scripts and CI cannot mistake it for a pass.
     if transcript.get("status") != "completed":

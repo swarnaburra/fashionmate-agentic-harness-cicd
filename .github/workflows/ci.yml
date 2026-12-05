@@ -37,15 +37,17 @@ jobs:
           CHANGED_ONELINE=$(echo "$CHANGED" | tr '\n' ' ' | sed 's/[[:space:]]*$//')
           echo "changed-files=$CHANGED_ONELINE" >> "$GITHUB_OUTPUT"
 
+          # CHANGED must stay newline-separated (one path per line): the ^ anchors below
+          # match per line. CHANGED_ONELINE above is only for the step output.
           # Files that affect agent behavior, tool contracts, evals, or governance.
-          if [ -z "$CHANGED" ] || echo "$CHANGED" | grep -qE '^(\.github/workflows/|\.agents/|\.skills/|\.claude/agents/|agents/|skills/|mcp/|mcp-servers/|eval/|CLAUDE\.md|docs/governance-policy\.md|docs/routing-and-tool-grant-map\.md|scripts/)'; then
+          if [ -z "$CHANGED" ] || printf '%s\n' "$CHANGED" | grep -qE '^(\.github/workflows/|\.agents/|\.skills/|\.claude/agents/|agents/|skills/|mcp/|mcp-servers/|eval/|CLAUDE\.md|docs/governance-policy\.md|docs/routing-and-tool-grant-map\.md|scripts/)'; then
             echo "requires-governed-check=true" >> "$GITHUB_OUTPUT"
           else
             echo "requires-governed-check=false" >> "$GITHUB_OUTPUT"
           fi
 
           # Policy/access-control-relevant files.
-          if echo "$CHANGED" | grep -qE '^(docs/governance-policy\.md|mcp-servers/.*/allow-list\.json|mcp/roles\.allowlist\.json|mcp/coursetools_server\.py|eval/human_approval\.py|scripts/record_approval\.py|scripts/run-agent\.(sh|ps1)|\.skills/)'; then
+          if printf '%s\n' "$CHANGED" | grep -qE '^(docs/governance-policy\.md|mcp-servers/.*allow-list\.json|mcp/roles\.allowlist\.json|mcp/coursetools_server\.py|eval/human_approval\.py|scripts/record_approval\.py|scripts/run-agent\.(sh|ps1)|\.skills/)'; then
             echo "touches-policy=true" >> "$GITHUB_OUTPUT"
           else
             echo "touches-policy=false" >> "$GITHUB_OUTPUT"
@@ -85,7 +87,7 @@ jobs:
           name: policy-report
           path: ci-artifacts/policy-report.json
           retention-days: 90
-          if-no-files-found: ignore
+          if-no-files-found: warn
 
   governed-file-gate:
     name: Governed File Check

@@ -1,0 +1,6 @@
+{"timestamp": "2026-12-03T20:48:56.720103+00:00", "operation": "read_entry", "project_id": "proj-csv", "entry_id": "fake-001", "classification": "internal", "calling_role": "planner"}
+{"timestamp": "2026-12-03T20:55:36.374520+00:00", "operation": "write_entry", "project_id": "proj-csv", "entry_id": "d298f86d-31ec-4f22-86f6-3599e683f079", "classification": "internal", "calling_role": "implementer"}
+{"timestamp": "2026-12-03T20:55:36.374661+00:00", "operation": "write_entry", "project_id": "proj-csv", "entry_id": "0672234b-242f-4f3c-af34-f26591a40484", "classification": "internal", "calling_role": "implementer"}
+{"timestamp": "2026-12-03T20:55:36.374732+00:00", "operation": "validation_rejected", "attempted_operation": "write_entry", "project_id": null, "reason": "missing or empty required field(s): project_id, entry_type, title, content, classification", "calling_role": "implementer"}
+{"timestamp": "2026-12-03T20:56:06.286921+00:00", "operation": "write_entry", "project_id": "proj-csv", "entry_id": "c4ccf670-b516-4fb0-89d8-81640c3e76ed", "classification": "internal", "calling_role": "implementer"}
+{"timestamp": "2026-12-03T20:56:06.287120+00:00", "operation": "write_entry", "project_id": "proj-csv", "entry_id": "0a443229-8498-4f58-96a6-fe98af822b40", "classification": "internal", "calling_role": "implementer"}
