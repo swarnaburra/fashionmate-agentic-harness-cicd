@@ -256,3 +256,10 @@ Same task, path, project and retrieval backend as E2E-04/E2E-05; cap `-MaxCostUs
 
 - E2E-06 also passed its 150,000-token budget (160,243): budgets are checked before each call, so a run can overshoot by one call. Recorded as an open risk in ADR-009.
 - E2E-07 is the first run where the whole CLAUDE.md acceptance definition held: plan approved by a human, no unresolved reviewer issues, all tester results passing, ticket set to Done after human confirmation.
+
+## 2026-12-05: Tool-evolution drill, model swap to Haiku 5.5 (capstone step 7)
+
+- **Changed:** only the model (`ORCHESTRATOR_MODEL=anthropic/claude-haiku-5.5`); task, path, prompts, grants, gates and cap as E2E-07. Full write-up: `docs/tool-evolution-drill.md`.
+- **Result:** stopped after the tester failed its gate twice (11 failing requirements, then 7 after one loop-back); $0.0209 against $0.5936 for E2E-07 (28x cheaper); no over-reach, no denials.
+- **Layer:** model capability, not harness. The Haiku implementer deferred decisions the corpus leaves open instead of deciding them; the Haiku reviewer passed the work (1 section rejected); the deterministic test gate and the halt rule stopped the run.
+- **Decision:** keep Sonnet 4.6 as the default; next experiment is a mixed configuration (cheaper planner and project manager). Rule added: a model change is a governed change, adopted only after a live run on the reference task passes all gates, plus the holdout set.
