@@ -1,6 +1,6 @@
 # Capstone Workstream 1: Scope, Evidence Path and Inventory
 
-Author: swarna. Date: 2026-12-02. Status: working document, updated as gaps close.
+Author: Swarna Burra. Date: 2026-12-02. Status: working document, updated as gaps close.
 
 This is the plan the rest of the capstone is measured against. Every "have" row below points to a file that exists in this repository today; every "gap" row is work still to do. Nothing here claims a result that has not been run.
 

@@ -1,0 +1,5 @@
+{"timestamp": "2026-12-05T06:58:18.566287+00:00", "operation": "read_entry", "project_id": "glamup", "entry_id": "fake-001", "classification": "internal", "calling_role": "planner"}
+{"timestamp": "2026-12-05T06:58:50.107344+00:00", "operation": "read_entry", "project_id": "glamup", "entry_id": "fake-001", "classification": "internal", "calling_role": "implementer"}
+{"timestamp": "2026-12-05T06:59:13.704720+00:00", "operation": "write_entry", "project_id": "glamup", "entry_id": "a23c2089-34e2-42b3-b556-d0fd85a46566", "classification": "internal", "calling_role": "implementer"}
+{"timestamp": "2026-12-05T06:59:23.888952+00:00", "operation": "read_entry", "project_id": "glamup", "entry_id": "a23c2089", "classification": "internal", "calling_role": "reviewer"}
+{"timestamp": "2026-12-05T06:59:58.977133+00:00", "operation": "read_entry", "project_id": "glamup", "entry_id": "a23c2089-34e2-42b3-b556-d0fd85a46566", "classification": "internal", "calling_role": "tester"}

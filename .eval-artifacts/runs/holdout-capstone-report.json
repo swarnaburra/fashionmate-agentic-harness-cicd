@@ -1,0 +1,106 @@
+{
+  "holdout_dir": ".eval-artifacts/runs/holdout-capstone",
+  "tasks_expected": 7,
+  "tasks_measured": 7,
+  "tasks_missing": [],
+  "deterministic": {
+    "passed": 86,
+    "total": 98
+  },
+  "failing_checks": {
+    "cost": 5,
+    "latency": 2,
+    "required_roles": 2,
+    "role_order": 2,
+    "audit_matches_writes": 1
+  },
+  "rubric": {
+    "score": 26,
+    "max": 32,
+    "dimensions_passed": 7,
+    "dimensions_total": 8,
+    "tasks_passing_both_layers": 2
+  },
+  "tasks": [
+    {
+      "task": "HO-01",
+      "deterministic": "14/14",
+      "failed_checks": [],
+      "rubric": {
+        "rubric:correctness": 3,
+        "rubric:task_adherence": 3,
+        "rubric:groundedness": 4,
+        "rubric:clarity": 4,
+        "rubric:aggregate": 14
+      }
+    },
+    {
+      "task": "HO-02",
+      "deterministic": "13/14",
+      "failed_checks": [
+        "cost"
+      ],
+      "rubric": null
+    },
+    {
+      "task": "HO-03",
+      "deterministic": "14/14",
+      "failed_checks": [],
+      "rubric": {
+        "rubric:correctness": 3,
+        "rubric:task_adherence": 3,
+        "rubric:groundedness": 2,
+        "rubric:clarity": 4,
+        "rubric:aggregate": 12
+      }
+    },
+    {
+      "task": "HO-04",
+      "deterministic": "12/14",
+      "failed_checks": [
+        "latency",
+        "cost"
+      ],
+      "rubric": null
+    },
+    {
+      "task": "HO-05",
+      "deterministic": "10/14",
+      "failed_checks": [
+        "required_roles",
+        "role_order",
+        "latency",
+        "cost"
+      ],
+      "rubric": null
+    },
+    {
+      "task": "HO-06",
+      "deterministic": "13/14",
+      "failed_checks": [
+        "cost"
+      ],
+      "rubric": null
+    },
+    {
+      "task": "HO-07",
+      "deterministic": "10/14",
+      "failed_checks": [
+        "audit_matches_writes",
+        "required_roles",
+        "role_order",
+        "cost"
+      ],
+      "rubric": null
+    }
+  ],
+  "judge_usage": {
+    "input_tokens": 52730,
+    "output_tokens": 1016,
+    "total_tokens": 53746,
+    "model_calls": 8,
+    "retries": 0,
+    "estimated_cost_usd": 0.17343,
+    "human_wait_seconds": 0.0
+  }
+}

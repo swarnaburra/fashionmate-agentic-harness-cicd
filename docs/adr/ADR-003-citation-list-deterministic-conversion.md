@@ -26,6 +26,12 @@ Known trade-offs: the agent's occasional carrying-forward of upstream citations 
 
 To watch before integration: the unit tests and the transcript replay pass; the 14 deterministic checks still pass. Acceptance criteria, revised at acceptance to avoid circular evidence (raised in the advisory review of this ADR): once the orchestrator writes `citation_list` with the same rule, measuring "correctness" with `scripts/analyze_citations.py` would be 100% by construction and prove nothing. Acceptance therefore rests on: the 20 unit tests and the replay; no regression in the deterministic gate (39/39); the integrated workflow passing the documented holdout assertions with 0 regressions against the baselines; the policy suite (40/40); and governance artifacts updated in the same commit as the code (PR #13). All were met.
 
+## Open risks
+
+- **"Cited" means "retrieved", not "used".** A role that retrieves several documents but relies on one cites all of them. Revisit if retrieval semantics change or a rubric groundedness finding shows a cited document that the output does not use; that judgment might belong back with an agent, as stated in Consequences.
+- **Upstream provenance is not in `citation_list`.** The 8 outputs that carried forward upstream citations lose them; `inherited_citations` is out of scope. Revisit if a downstream reader (reviewer, auditor) needs a role's inherited sources in its output, under a new ADR.
+- **Correctness can no longer be measured by agreement.** Once the orchestrator writes the list with Rule A, `scripts/analyze_citations.py` reports 100% by construction. Ongoing confidence rests on the 20 unit tests and the transcript replay; revisit, and rerun the replay against a live transcript, if the retrieval server's result shape changes (for example a renamed `source_document` field).
+
 ## Evidence
 
 - `docs/step-classification.md`, entry "Citation list assembly": four-signal assessment, corrected figures, and the edge cases.

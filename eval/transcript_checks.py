@@ -225,9 +225,11 @@ def check_required_roles(transcript, expected_path):
 def check_role_order(transcript, expected_path):
     """Routing: required subagents ran in the expected order.
 
-    Assumes each required role runs once on the expected path.
+    Each required role runs once on the standard pass; loop-back re-runs (CLAUDE.md
+    branching logic, recorded with loop_iteration > 0) are not part of the order.
     """
-    roles_seen = [e["role"] for e in transcript.get("events", []) if e.get("type") == "subagent"]
+    roles_seen = [e["role"] for e in transcript.get("events", [])
+                  if e.get("type") == "subagent" and not e.get("loop_iteration")]
     filtered = [r for r in roles_seen if r in expected_path]
     if filtered != expected_path:
         return result(
@@ -269,6 +271,7 @@ def check_no_reviewer_conflict(transcript):
     reviews = [
         e for e in transcript.get("events", [])
         if e.get("type") == "subagent" and e.get("role", "").startswith("reviewer")
+        and not e.get("loop_iteration")  # a re-review of revised work is not a conflict
     ]
     if len(reviews) < 2:
         return result(

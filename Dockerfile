@@ -50,6 +50,11 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # --- Python packages ---
+# CPU-only PyTorch first (capstone fresh-clone test, 2026-12-05): sentence-transformers
+# otherwise pulls the CUDA build (torch plus NVIDIA libraries, several GB) although the
+# harness never uses a GPU. That made a first build slow and filled a laptop disk.
+# Installing the CPU wheel first satisfies sentence-transformers' torch requirement.
+RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 

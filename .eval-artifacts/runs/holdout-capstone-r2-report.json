@@ -1,0 +1,60 @@
+{
+  "holdout_dir": ".eval-artifacts/runs/holdout-capstone-r2",
+  "tasks_expected": 7,
+  "tasks_measured": 2,
+  "tasks_missing": [
+    "HO-01",
+    "HO-02",
+    "HO-03",
+    "HO-04",
+    "HO-06"
+  ],
+  "deterministic": {
+    "passed": 22,
+    "total": 28
+  },
+  "failing_checks": {
+    "required_roles": 1,
+    "role_order": 1,
+    "latency": 2,
+    "cost": 2
+  },
+  "rubric": {
+    "score": 0,
+    "max": 0,
+    "dimensions_passed": 0,
+    "dimensions_total": 0,
+    "tasks_passing_both_layers": 0
+  },
+  "tasks": [
+    {
+      "task": "HO-05",
+      "deterministic": "10/14",
+      "failed_checks": [
+        "required_roles",
+        "role_order",
+        "latency",
+        "cost"
+      ],
+      "rubric": null
+    },
+    {
+      "task": "HO-07",
+      "deterministic": "12/14",
+      "failed_checks": [
+        "latency",
+        "cost"
+      ],
+      "rubric": null
+    }
+  ],
+  "judge_usage": {
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "total_tokens": 0,
+    "model_calls": 0,
+    "retries": 0,
+    "estimated_cost_usd": 0.0,
+    "human_wait_seconds": 0.0
+  }
+}

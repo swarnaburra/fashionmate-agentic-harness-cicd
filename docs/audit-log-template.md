@@ -1,6 +1,6 @@
 # Audit Log Template
 
-Author: swarna. Date: 2026-12-03.
+Author: Swarna Burra. Date: 2026-12-03.
 
 This is the contract for every audit record the harness produces: which file it goes to, which fields it must carry, and which events exist. A reviewer should be able to answer "who did what, under which policy, and what happened" from these records alone. Field lists below are taken from the code that writes them; where the code does not yet log something the capstone requires, the row says so.
 

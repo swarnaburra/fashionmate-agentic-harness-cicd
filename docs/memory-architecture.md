@@ -1,6 +1,6 @@
 # Memory Architecture
 
-Author: swarna. Date: 2026-12-03. Status: describes the repository as it is today, including the gaps.
+Author: Swarna Burra. Date: 2026-12-03. Status: describes the repository as it is today, including the gaps.
 
 This harness keeps four kinds of information apart. Each lives in a different place because it has a different lifetime, a different audience and a different risk if it leaks or goes stale. The rule of thumb used throughout: **instructions that should never change mid-run are prompt; information one role needs for one task is context; facts the team should still have next week are memory; source material agents look things up in is reference.**
 
