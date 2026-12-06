@@ -1,6 +1,6 @@
 # Sanitization Note
 
-Author: swarna. Scan date: 2026-12-05. Result: **no real secret, credential, private key, personal email, phone number, internal URL or customer data found.** Every hit below is a false positive (a variable name, a detection pattern, a test fixture, a documentation placeholder or a loopback address).
+Author: Swarna Burra. Scan date: 2026-12-05. Result: **no real secret, credential, private key, personal email, phone number, internal URL or customer data found.** Every hit below is a false positive (a variable name, a detection pattern, a test fixture, a documentation placeholder or a loopback address).
 
 ## What was scanned
 

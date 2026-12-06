@@ -1,6 +1,6 @@
 # Tool-Evolution Drill: model swap (Sonnet 4.6 to Haiku 5.5)
 
-Capstone Workstream 6, step 7. Author: swarna. Run 2026-12-05.
+Capstone Workstream 6, step 7 . Author: Swarna Burra. Run 2026-12-05.
 
 ## What changed
 

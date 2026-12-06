@@ -1,6 +1,6 @@
 # One-pager: A Supervised AI Team for Small-Team Feature Tickets
 
-Author: swarna. Date: 2026-12-05. Audience: engineering or product manager, no engineering background needed. Detail and sources: `docs/impact-report.md`.
+Author: Swarna Burra. Date: 2026-12-05. Audience: engineering or product manager, no engineering background needed. Detail and sources: `docs/impact-report.md`.
 
 ## The problem
 

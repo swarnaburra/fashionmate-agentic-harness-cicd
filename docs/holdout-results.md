@@ -1,6 +1,6 @@
 # Holdout Results: capstone live runs
 
-Author: swarna. Runs 2026-12-05. Task set: `docs/holdout-task-set.md` (LOCKED, unchanged). Scorer: `eval/run_holdout.py` (14 deterministic checks per task from `eval/transcript_checks.py`, then the rubric judge from `eval/rubric_judge.py` for tasks that pass every deterministic check). Runner: `eval/run_holdout_live.py` via `scripts/run-holdout-live.ps1`.
+Author: Swarna Burra. Runs 2026-12-05. Task set: `docs/holdout-task-set.md` (LOCKED, unchanged). Scorer: `eval/run_holdout.py` (14 deterministic checks per task from `eval/transcript_checks.py`, then the rubric judge from `eval/rubric_judge.py` for tasks that pass every deterministic check). Runner: `eval/run_holdout_live.py` via `scripts/run-holdout-live.ps1`.
 
 ## Conditions
 

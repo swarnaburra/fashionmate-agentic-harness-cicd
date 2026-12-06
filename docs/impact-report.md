@@ -1,6 +1,6 @@
 # Impact Report and Tool-Evolution Drill
 
-Author: swarna. Date: 2026-12-05. Scope: capstone Workstream 6 and 7 evidence (live end-to-end runs E2E-01 to E2E-07, the live holdout runs, the model-swap drill), measured against the Module 1 baseline and the Module 3 same-workflow baseline.
+Author: Swarna Burra. Date: 2026-12-05. Scope: capstone Workstream 6 and 7 evidence (live end-to-end runs E2E-01 to E2E-07, the live holdout runs, the model-swap drill), measured against the Module 1 baseline and the Module 3 same-workflow baseline.
 
 Evidence labels used below (scope doc rule 4, `docs/capstone/00-scope-and-inventory.md` section 6): **live** = a model-calling run with a saved transcript; **reproduced** = saved transcripts re-scored without model calls; **computed** = arithmetic on figures from the cited files, shown inline. All dollar figures for the capstone runs are estimates from token counts multiplied by configured per-token prices (`cost_basis.estimate_only: true` in every transcript), not invoices.
 
@@ -176,3 +176,7 @@ Sum of `usage.estimated_cost_usd` from the saved transcripts and run logs (compu
 | **Total live spend recorded** | **$7.4921** | computed 2.6345 + 0.0209 + 2.6777 + 0.1734 + 1.9855 |
 
 Not included because no cost is recorded in any file read: CI advisory reviews and eval-gate rubric calls on pull requests, and all Module 3 runs (0 tokens recorded). The evaluation (holdout plus judge, $4.8366, computed 2.6777 + 0.1734 + 1.9855) cost about 8 times the accepted run itself ($0.5936).
+
+## 9. Build and CI time (added 2026-12-06)
+
+Switching the container to CPU-only PyTorch (`Dockerfile`, after the fresh-clone test filled a laptop disk) also shortened CI, because every gating job builds the same image: the CI run for commit `0fb9adb` (run #91) took 13 min 13 s, against 19 min to 21 min 44 s for the preceding runs #86 to #90 (GitHub Actions run list for pull request #26). A fresh clone now builds and passes all 261 tests in about 14.6 minutes on the author's laptop (`README.md`, `docs/calibration-log.md` 2026-12-06).
