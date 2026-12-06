@@ -227,3 +227,14 @@ From `docs/tool-evolution-drill.md`, "Fix and result": **a model change is a gov
 5. Record the result in `docs/calibration-log.md` and change the default (`ORCHESTRATOR_MODEL` in `eval/orchestrator.py`, `-Model` in `scripts/run-live.ps1`) through a PR, so CI runs the governed checks.
 
 Precedent: Haiku 5.5 was 28x cheaper but halted after the tester gate failed twice (11, then 7 failing requirements), so Sonnet 4.6 stays the default. A mixed configuration (cheaper planner and project manager) is the next experiment, through the same steps (`docs/tool-evolution-drill.md`).
+
+## Recovering from "Docker Desktop cannot continue because the disk is full" (Windows)
+
+Seen on 2026-12-06 during the fresh-clone test (`docs/calibration-log.md`). Deleting images frees space inside Docker's WSL disk file but does not shrink the file on Windows, so the last step is required.
+
+1. Free a little room so Docker can start: empty the Recycle Bin and `%TEMP%`.
+2. Start Docker Desktop, then remove what is not needed: `docker container prune -f`; `docker image rm <old images>` (never the image you run); `docker builder prune -a -f`; check with `docker system df`.
+3. Quit Docker Desktop, then `wsl --shutdown`.
+4. Find the disk file: `Get-ChildItem "$env:LOCALAPPDATA\Docker\wsl" -Recurse -Filter *.vhdx`.
+5. In an administrator PowerShell, compact it with `diskpart` using a script file containing: `select vdisk file="<path to docker_data.vhdx>"`, `attach vdisk readonly`, `compact vdisk`, `detach vdisk`, `exit`; run `diskpart /s <script>`.
+6. Check free space: `Get-PSDrive C`. On the author's laptop this took free space from 1.2 GB to 39.2 GB.

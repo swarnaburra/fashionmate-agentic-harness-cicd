@@ -44,6 +44,8 @@ exit
 
 What you should see: all tests pass; the holdout re-score prints `Deterministic checks: 86 / 98`, the same as `docs/holdout-results.md`.
 
+**Measured fresh-clone time (2026-12-06, Windows 10 laptop, Docker Desktop, empty build cache):** clone to image built **14.1 minutes** (from the image's `Created` time minus the clone folder's creation time), then `pytest eval/ -q` **261 passed in 17.4 s**, so about **14.6 minutes** for clone, build and tests. Wall-clock including pauses between commands was 32 minutes. Almost all of the time is the first `docker build` downloading Python packages, so it depends on your connection; later builds reuse the cache. The first attempt on the same laptop failed with a full disk because `sentence-transformers` pulled the CUDA build of PyTorch (several GB); the `Dockerfile` now installs the CPU-only wheel first.
+
 The `docker run` line works as written in Windows PowerShell, macOS and Linux shells. Run `git` and `docker` commands on your machine, and `pytest` / `python3` inside the container.
 
 ## Live runs (costs credit)
