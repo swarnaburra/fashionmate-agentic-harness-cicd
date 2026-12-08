@@ -80,17 +80,29 @@ Computed ratio: $0.5936 / $0.0428 = 13.9. The capstone run makes 25 model calls 
 
 Model `anthropic/claude-sonnet-4.6` unless stated; task CSV-EXPORT-1 (except E2E-02); five-role path; real retrieval server; interactive human checkpoints with approver `engineering-lead`. Source for status, tokens, calls and cost: `.eval-artifacts/runs/capstone/<run>.json` (`status`, `stop_reason`, `usage`); narrative: `docs/calibration-log.md`, 2026-12-05 sections.
 
-| Run | Cap | Status | Stop reason | Tokens | Calls | Est. cost | Wall s | Human wait s | What it showed |
-|---|---|---|---|---|---|---|---|---|---|
-| E2E-01 attempt 1 | $0.30 | stopped | HTTP 401, not retryable | 0 | 0 | $0.0000 | 0.2 | n/a | Auth errors fail fast with no spend (`E2E-01-attempt1-401.json`). |
-| E2E-01 | $0.30 | stopped | cost budget at reviewer ($0.3347 >= $0.30) | 77,948 | 13 | $0.3347 | 485.3 | not recorded | Over-reach: planner wrote implementation, review and test sections; implementer wrote `review`, `test-report`, `ticket-status` entries. Only the cost cap stopped it. |
-| E2E-02 | $0.30 | stopped | human rejected `plan_approval` | 13,975 | 4 | $0.0616 | 1206.7 | not recorded | Started without `--task`; default task ran. The human checkpoint stopped it before any write. |
-| E2E-03 | $0.30 | stopped | time budget at implementer (1732.7 s >= 600 s) | 16,951 | 4 | $0.0847 | 1732.5 | not recorded | Planner held its boundary; human plan review consumed the agents' time budget. |
-| E2E-04 | $0.30 | stopped | cost budget at tester ($0.3263 >= $0.30) | 73,311 | 15 | $0.3263 | 247.6 | 55.4 | Boundaries held (one `decision` write). Measured about $0.10 to $0.11 per role, so $0.30 cannot fit five roles. |
-| E2E-05 | $0.60 | completed | none | 130,164 | 24 | $0.5394 | 683.1 | 425.0 | Full path; reviewer rejected 1 of 8 sections; tester found 2 defects; PM set **Needs Work**. Branching rule not enforced. |
-| E2E-06 | $1.00 | stopped, escalated | tester failed its gate 2 times (no `test_results`) | 160,243 | 29 | $0.6942 | 632.7 | 293.7 | Loop-back and halt ran live; tester's final JSON missing or cut off at 2048 `max_tokens`. |
-| E2E-07 | $1.00 | completed | none | 143,376 | 25 | $0.5936 | 734.1 | 458.9 | Reviewer 0 rejected of 9; tester 29/29 pass; PM set **Done**. First run meeting the full acceptance definition. |
-| DRILL (Haiku 5.5) | $1.00 | stopped, escalated | tester failed its gate 2 times (11, then 7 failing) | 137,717 | 23 | $0.0209 | 383.6 | 273.8 | See section 5. |
+| Run | Cap | Status | Tokens | Calls | Est. cost | Wall s | Human wait s |
+|---|---|---|---|---|---|---|---|
+| E2E-01 attempt 1 | $0.30 | stopped | 0 | 0 | $0.0000 | 0.2 | n/a |
+| E2E-01 | $0.30 | stopped | 77,948 | 13 | $0.3347 | 485.3 | not recorded |
+| E2E-02 | $0.30 | stopped | 13,975 | 4 | $0.0616 | 1206.7 | not recorded |
+| E2E-03 | $0.30 | stopped | 16,951 | 4 | $0.0847 | 1732.5 | not recorded |
+| E2E-04 | $0.30 | stopped | 73,311 | 15 | $0.3263 | 247.6 | 55.4 |
+| E2E-05 | $0.60 | completed | 130,164 | 24 | $0.5394 | 683.1 | 425.0 |
+| E2E-06 | $1.00 | stopped, escalated | 160,243 | 29 | $0.6942 | 632.7 | 293.7 |
+| E2E-07 | $1.00 | completed | 143,376 | 25 | $0.5936 | 734.1 | 458.9 |
+| DRILL (Haiku 5.5) | $1.00 | stopped, escalated | 137,717 | 23 | $0.0209 | 383.6 | 273.8 |
+
+What each run showed:
+
+- **E2E-01 attempt 1** (stop reason: HTTP 401, not retryable). Auth errors fail fast with no spend (`E2E-01-attempt1-401.json`).
+- **E2E-01** (stop reason: cost budget at reviewer ($0.3347 >= $0.30)). Over-reach: planner wrote implementation, review and test sections; implementer wrote `review`, `test-report`, `ticket-status` entries. Only the cost cap stopped it.
+- **E2E-02** (stop reason: human rejected `plan_approval`). Started without `--task`; default task ran. The human checkpoint stopped it before any write.
+- **E2E-03** (stop reason: time budget at implementer (1732.7 s >= 600 s)). Planner held its boundary; human plan review consumed the agents' time budget.
+- **E2E-04** (stop reason: cost budget at tester ($0.3263 >= $0.30)). Boundaries held (one `decision` write). Measured about $0.10 to $0.11 per role, so $0.30 cannot fit five roles.
+- **E2E-05** (stop reason: none). Full path; reviewer rejected 1 of 8 sections; tester found 2 defects; PM set **Needs Work**. Branching rule not enforced.
+- **E2E-06** (stop reason: tester failed its gate 2 times (no `test_results`)). Loop-back and halt ran live; tester's final JSON missing or cut off at 2048 `max_tokens`.
+- **E2E-07** (stop reason: none). Reviewer 0 rejected of 9; tester 29/29 pass; PM set **Done**. First run meeting the full acceptance definition.
+- **DRILL (Haiku 5.5)** (stop reason: tester failed its gate 2 times (11, then 7 failing)). See section 5.
 
 Totals (computed): E2E-01 to E2E-07, 615,968 tokens and $2.6345; with the drill, $2.6555.
 

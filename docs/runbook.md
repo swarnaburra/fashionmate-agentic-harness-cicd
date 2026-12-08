@@ -30,7 +30,7 @@ From PowerShell on the host (`README.md`, "Live runs"; `scripts/run-live.ps1`):
 ```
 
 - `-Out`, `-Task` and `-Path` are mandatory. `-Task` became mandatory after E2E-02 ran the harness default task (`docs/calibration-log.md`).
-- Always pass `-MaxCostUsd`. The script's own default is `0.30`, which cannot fit a five-role run (E2E-01 and E2E-04 were stopped by it).
+- The script's default cap is `1.00` (raised from `0.30` on 2026-12-06, which could not fit a five-role run: E2E-01 and E2E-04 were stopped by it). Pass `-MaxCostUsd` to set a different cap.
 - Defaults: project `proj-csv`, approvals `interactive`, retrieval `real`, model `anthropic/claude-sonnet-4.6` at $3 / $15 per million tokens (`scripts/run-live.ps1`).
 - The key is read at a hidden prompt and passed to the container by name (`-e OPENROUTER_API_KEY`), never on the command line or into a file.
 - At each checkpoint the harness shows the previous role's handoff and summary and asks `Approve? [y/N]`, a role label (for example `engineering-lead`, never a personal name) and a note. Anything but `y` stops the run (`README.md`).

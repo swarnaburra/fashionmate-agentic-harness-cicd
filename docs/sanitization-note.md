@@ -10,7 +10,7 @@ Author: Swarna Burra. Scan date: 2026-12-05. Result: **no real secret, credentia
 ## Patterns and results
 
 | Pattern (extended regex) | Looks for | Hits | Verdict |
-|---|---|---|---|
+|------|----|--|------------------|
 | `sk-or-` | OpenRouter keys | 4 | False positive: redaction regexes and docs naming the pattern (`scripts/build-audit-trail.py:25`, `docs/ci-step-design.md:127`, `docs/runbook.md:194`) and a split test fixture (`eval/test_audit_trail.py:10`, `"sk-or-v1-" + "0123456789abcdef" * 2`, a fake value built to test redaction) |
 | `sk-ant-` | Anthropic keys | 4 | False positive: `scripts/build-audit-trail.py:26` (redaction regex), `eval/test_policy.py:33` (policy test pattern), `docs/ci-step-design.md:127`, `docs/runbook.md:194` |
 | `sk-[A-Za-z0-9_-]{20,}` | any long `sk-` token | 1 | False positive: `sample_review.py:12` `"sk-demo-1234567890abcdef"`, labelled in the file as a deliberate fake for the code-review exercise ("Deliberate issue: hardcoded secret-like value") |

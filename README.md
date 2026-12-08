@@ -106,3 +106,19 @@ Least privilege is enforced in code at four layers: container mounts per role (`
 ## Course environment
 
 The base container also carries the original LaunchCode course tooling (Slack and Gmail MCP servers, course skills and agents, DockerHub publishing). It is not needed for the capstone; its documentation moved to `docs/course-environment.md`.
+
+## Capstone submission
+
+| Item | Where |
+|---|---|
+| Architecture write-up | `docs/submission/01-architecture-writeup.pdf` (source `docs/architecture.md`) |
+| Impact report and tool-evolution drill | `docs/submission/02-impact-report-and-drill.pdf` |
+| One-pager | `docs/submission/03-one-pager.pdf` |
+| Operations runbook | `docs/submission/04-runbook.pdf` |
+| ADR package (ADR-001 to ADR-009) | `docs/submission/05-adr-package.pdf` |
+| Rubric self-check | `docs/submission/06-rubric-self-check.pdf` |
+| Sanitization note | `docs/submission/07-sanitization-note.pdf` |
+| Slide deck | `docs/submission/08-slide-deck.pdf` |
+| Video walkthrough | [link to be added] |
+
+Rebuild the PDFs from their Markdown sources with `bash scripts/build_submission_pdfs.sh` (needs pandoc, xelatex and graphviz).

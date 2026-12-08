@@ -153,7 +153,7 @@ Jobs in `.github/workflows/ci.yml`, gating status from `docs/ci-step-design.md`,
 | Change Classifier | lists changed files; sets `requires-governed-check` and `touches-policy` | runs first; no agent, no secrets |
 | Policy Test Suite | `eval/test_policy.py` (40 checks) | required, blocks merge |
 | Governed File Check | `eval/test_governed_files.py` when governed paths change | required, blocks merge |
-| Evaluation Harness, deterministic step | 11 pytest files, no model calls | required, blocks merge; reports success when skipped for non-agent changes |
+| Evaluation Harness, deterministic step | 14 pytest files, no model calls | required, blocks merge; reports success when skipped for non-agent changes |
 | Evaluation Harness, rubric step | `eval/test_rubric_suite.py` | advisory (step-level `continue-on-error: true`) |
 | Advisory Code Review | `scripts/run-reviewer.py` on PRs | advisory (job-level `continue-on-error: true`) |
 | Pipeline Integrity Check | `scripts/check_pipeline_integrity.py` plus self-test | required, blocks merge, `if: always()` |
@@ -193,7 +193,7 @@ From `eval/run_controls.py` (`Budget` defaults; all overridable by environment v
 | Retries | 3, backoff 2 s doubling, max 30 s | `MAX_RETRIES`, `BACKOFF_*` |
 | Prices for the estimate | $3 in / $15 out per million tokens | `PRICE_INPUT_PER_MTOK`, `PRICE_OUTPUT_PER_MTOK` |
 
-Note: `scripts/run-live.ps1` passes its own `-MaxCostUsd`, which defaults to `0.30`; README examples pass `1.00` explicitly.
+Note: `scripts/run-live.ps1` passes its own `-MaxCostUsd`, which defaults to `1.00` (it was `0.30` until 2026-12-06), matching `eval/run_controls.py`.
 
 - **Budgets** are checked before every model call (`RunMeter.check`); a breach records `budget_exceeded` and raises `BudgetExceeded`.
 - **Retries** only for transient errors: HTTP 408, 409, 429, 500, 502, 503, 504, 529, timeouts and connection errors. 400, 401, 402, 403, 404 and 422 fail fast (`is_retryable`).
@@ -227,7 +227,7 @@ From the ADR "Open risks" sections, plus one check against `ci.yml`:
 - **Live runs use the simulated in-memory store.** `_entry_store` in `eval/orchestrator.py` holds entries only for the run; nothing persists to the next run, the simulated delete removes rows while the real server soft-deletes, and an empty project returns a placeholder `fake-001`. Storage-server enforcement is proven by tests, not by a live agent (ADR-006, ADR-007).
 - **The review gate counts sections, not severity.** One high-severity rejected section passes. The human `ticket_update` checkpoint is the only stop after that (ADR-008). The Haiku drill reviewer rejected 1 section and passed work the tester then failed (`docs/tool-evolution-drill.md`).
 - **The holdout `cost` check threshold (40,000 tokens) is uncalibrated.** It was set while the token meter read 0; it now fails every multi-role task and blocks rubric scoring (ADR-005, `docs/holdout-results.md`).
-- **Budgets can overshoot by one call.** E2E-01 stopped at $0.3347 against $0.30; E2E-06 recorded 160,243 tokens against 150,000 (ADR-009).
+- **Budgets can overshoot by one call.** E2E-01 stopped at $0.3347 against $0.30; E2E-06 recorded 160,243 tokens against the then-default 150,000 (now 300,000) (ADR-009).
 - **No live `authorization_denied` since the PR #25 fix.** The denial path is proven by `eval/test_entry_type_scope.py` only (ADR-007, ADR-009).
 - **Handoff validation and path routing are not wired into the harness** (ADR-001, ADR-002). Role order is the operator's `--path`.
 - **Ticket-status guardrail does not exist.** No code blocks `Done` on a failing or escalated run; the human checkpoint is the only stop (ADR-004).

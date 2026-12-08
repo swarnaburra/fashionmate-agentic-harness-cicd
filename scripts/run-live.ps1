@@ -15,7 +15,7 @@ param(
     [string] $Project = "proj-csv",
     [ValidateSet("interactive", "file", "off")] [string] $Approvals = "interactive",
     [ValidateSet("real", "sim")] [string] $Retrieval = "real",
-    [string] $MaxCostUsd = "0.30",
+    [string] $MaxCostUsd = "1.00",   # measured five-role run with a loop-back: $0.59-$0.69
     [string] $Canary = "",
     # Step 7 drill (model swap): model id and its prices, so the cost estimate stays honest.
     [string] $Model = "anthropic/claude-sonnet-4.6",

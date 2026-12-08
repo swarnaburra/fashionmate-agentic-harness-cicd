@@ -20,3 +20,10 @@ function Code(el)
   end
   return pandoc.RawInline("latex", "\\texttt{" .. table.concat(out) .. "}")
 end
+
+-- Code blocks: wrap long lines instead of running past the margin (fvextra, small font).
+function CodeBlock(el)
+  if not FORMAT:match("latex") then return nil end
+  return pandoc.RawBlock("latex",
+    "\\begin{Verbatim}[breaklines=true,breakanywhere=true,fontsize=\\small]\n" .. el.text .. "\n\\end{Verbatim}")
+end

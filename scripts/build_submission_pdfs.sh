@@ -12,6 +12,8 @@ dot -Tpng -Gdpi=180 "$OUT/workflow.dot" -o "$OUT/workflow.png"
 
 PANDOC_OPTS=(
   --pdf-engine=xelatex
+  -f markdown+lists_without_preceding_blankline
+  -V header-includes="\\usepackage{fvextra}"
   -V mainfont="DejaVu Sans" -V monofont="DejaVu Sans Mono"
   -V fontsize=10pt -V geometry:margin=2cm -V colorlinks=true -V linkcolor=blue -V urlcolor=blue
   -V tables=true --resource-path=".:docs:$OUT"
@@ -28,15 +30,16 @@ s = re.sub(r"```mermaid.*?```",
 open(sys.argv[1], "w", encoding="utf-8").write(s)
 PY
 
-build() {  # build <source.md> <output.pdf> <title>
-  pandoc "$1" -o "$OUT/$2" "${PANDOC_OPTS[@]}" -M title="$3" -M author="Swarna Burra" -M date="$(date +%Y-%m-%d)" \
-    --shift-heading-level-by=0 -V documentclass=article
-  echo "built $OUT/$2"
+build() {  # build <source.md> <output.pdf> <title> [extra pandoc args...]
+  local src="$1" out="$2" title="$3"; shift 3
+  pandoc "$src" -o "$OUT/$out" "${PANDOC_OPTS[@]}" -M title="$title" -M author="Swarna Burra" \
+    -V documentclass=article "$@"
+  echo "built $OUT/$out"
 }
 
 build "$TMP/architecture.md"      01-architecture-writeup.pdf "Architecture Write-up"
 build docs/impact-report.md       02-impact-report-and-drill.pdf "Impact Report and Tool-Evolution Drill"
-build docs/one-pager.md           03-one-pager.pdf "One-pager"
+build docs/one-pager.md           03-one-pager.pdf "One-pager" -V geometry:margin=1.4cm -V geometry:top=1.1cm -V fontsize=10pt -V linestretch=0.93
 build docs/runbook.md             04-runbook.pdf "Operations Runbook"
 
 # ADR package: all ADRs in order, one document.
