@@ -1,6 +1,6 @@
 # Step Classification: FashionMate Agentic Harness
 
-Author: swarna. Date: 2026-11-14.
+Author: Swarna Burra. Date: 2026-11-14.
 
 **How this document is maintained.** This document is updated after every calibration cycle. Steps that cross the stability threshold are promoted to candidate status. A step that has been a candidate for more than two calibration cycles without meeting all four signals is reviewed for re-scoping: either it moves back to the agent column as judgment work, or its scope is narrowed until it can stabilize. Every agent-classified step carries a specific next-review date, and any step is re-checked early after a major workflow change. Last updated: 2026-11-15 (citation list assembly conversion recorded, ADR-003).
 Source of the step list: `docs/orchestration-diagram.md` (walked from the parent outward), `eval/orchestrator.py`, `.claude/agents/`, and the CI pipeline in `.github/workflows/ci.yml`.

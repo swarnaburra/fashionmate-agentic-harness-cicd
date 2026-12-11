@@ -35,6 +35,12 @@ Trade-offs: the script loses the agent's ability to read nuance in an unstructur
 
 Before this ADR can move to Accepted: reconcile the harness role definition with the agent file; fix the HO-07 crash; complete two calibration cycles on the five-role path; and then meet the test, measurement and rollback plan in `docs/step-classification.md`.
 
+## Open risks
+
+- **Still one live data point.** E2E-05 is the first completed live five-role run with a project-manager decision (Needs Work, after the tester found 2 defects; `docs/calibration-log.md`, "2026-12-05: Live end-to-end runs E2E-01 to E2E-05"). One run is not a baseline. Revisit when the six five-role runs named in the pressure test exist.
+- **The interim guardrail does not exist.** No deterministic check blocks `Done` when tests failed or the run was escalated; `scripts/ticket_status.py` has not been written. The `ticket_update` human checkpoint is the only stop. Revisit if the project manager ever proposes `Done` on a run with a failing test or `escalated_to_human: true`.
+- **HO-07 has still not run end to end.** Its assertion 2 is expected to fail by design because governance denies the project manager `write_entry` (`docs/holdout-task-set.md`, Known gaps). Revisit when HO-07 is run live, and record the result as a policy conflict, not a harness defect.
+
 ## Evidence
 
 Available now (all committed):

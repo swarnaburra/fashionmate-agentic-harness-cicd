@@ -22,6 +22,12 @@ Replace the agentic validation step with a small script that checks the handoff 
 
 Cycle time fell from 45 seconds to 0.2 seconds, token cost fell from $0.003 per run to zero, and output variance fell to zero. Known trade-off: the script returns a terse structured result rather than a generated prose explanation. If the structured problem list proves too thin for debugging, enrich the deterministic messages before considering a return to an agent.
 
+## Open risks
+
+- **Only required-field presence is checked.** `validate()` in `scripts/validate_handoff_deterministic.py` reads only the schema's `required` list and rejects missing, null or blank values; it does not check types or other constraints in `schemas/handoff.json` (for example, a numeric `task_id` or a non-object `metadata` passes). Revisit if a handoff with a wrong type reaches a role, or when the schema gains a constraint beyond `required`.
+- **The script is not called by the harness.** `eval/orchestrator.py` does not invoke `scripts/validate_handoff_deterministic.py`; the script is exercised by `eval/test_deterministic.py` and `eval/test_deterministic_step.py`, and role outputs are checked separately by the `output_schema` transcript check. Revisit when handoff validation is wired into the running orchestrator, and re-measure then.
+- **Schema and tests can drift.** A change to `schemas/handoff.json` does not by itself update the tests' expectations. Revisit on any schema change: the blank-field edge case named in the classification must still have a test.
+
 ## Evidence
 
 - Classification: `docs/step-classification.md`, JSON schema validation marked strong candidate.

@@ -1,6 +1,6 @@
 # Reflection Log
 
-Author: swarna. Started as a single file on 2026-12-03.
+Author: Swarna Burra. Started as a single file on 2026-12-03.
 
 **What this is.** Each entry is one reflection: what I noticed after a run, why I think it happened, the concrete change it led to, and where the evidence is. Until now these reflections were spread across `docs/iteration-log.md` (Modules 1 to 3), `docs/calibration-log.md` (Module 3 onward) and PR reviews. This file collects them in one place and links back to the original record; it does not replace those logs. Entries before 2026-12-03 are consolidated from those sources, and each one cites the place where it was first written down.
 

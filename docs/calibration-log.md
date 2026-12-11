@@ -236,3 +236,44 @@ All five runs used the same task (`Ticket CSV-EXPORT-1: add an export tasks to C
 - **Shows:** a full governed path: two human checkpoints recorded with approver and note, one in-scope write, reviewer and tester working from recorded sources, and the project manager refusing to mark the ticket Done because the tester found real gaps (E_EXPORT_417 missing from the error-code table; the private sub-project exclusion rule from `security-export-visibility.md` not addressed).
 - **Does not show:** a completed feature. The CLAUDE.md branching rule (a failing tester loops back to the implementer) is not implemented in `eval/orchestrator.py`; the pipeline runs once. Next step: implement the tester-to-implementer loop with the "same phase fails twice, escalate" rule, then rerun.
 - **Governance stop on a live agent:** the `authorization_denied` path is proven by tests and by E2E-01's over-reach being only cost-stopped before the fix. After the fix no live agent attempted an out-of-scope call, so there is no live denial on record yet.
+
+## 2026-12-05: Loop-back enforced, E2E-06 and E2E-07 (capstone step 6 follow-up)
+
+Same task, path, project and retrieval backend as E2E-04/E2E-05; cap `-MaxCostUsd 1.00` because a loop-back adds an implementer and a tester re-run.
+
+| Run | Status | Stop reason | Tokens | Calls | Est. cost | What it showed |
+|---|---|---|---|---|---|---|
+| E2E-06 | stopped | tester failed its gate 2 times in a row (no `test_results`) | 160,243 | 29 | $0.6942 | Loop-back ran live: reviewer gate passed (0 rejected), tester gate failed, implementer re-ran (loop_iteration 1), tester re-ran, failed again, run halted and escalated. Cause: both tester replies were long prose whose final JSON block was missing or cut off at `max_tokens` 2048, so the gate had no verdict; the loop sent the problem to the implementer, who could not fix the tester's output. |
+| E2E-07 | **completed** | none | 143,376 | 25 | $0.5936 | Reviewer gate passed (0 rejected); tester gate passed with 29 structured `test_results`, all `pass`, including E_EXPORT_417 and the private sub-project rule that were missing in E2E-05. Human approved the ticket update; project manager set **Done**. One implementer `write_entry` (`decision`), no over-reach, no loop-back needed. |
+
+### Failures, layer and fix
+
+- **Branching rules not enforced (E2E-05). Layer: harness orchestration.** CLAUDE.md's loop and halt rules were instructions only; E2E-05 ended with two failing requirements and nothing sent the work back. **Fix:** deterministic gates after the reviewer (more than `REVIEW_ISSUE_LIMIT` = 3 rejected sections fails) and the tester (any `test_results` item not `pass` fails); a failure loops back to the implementer with the failing report, then re-runs the phase; `MAX_GATE_FAILURES` = 2 in a row halts and escalates. Loop re-runs are recorded with `loop_iteration` and excluded from the role-order and reviewer-conflict checks. **Check:** `eval/test_loop_back.py`. **Result:** E2E-06 executed the loop and the halt live.
+- **No verdict treated as a defect (E2E-06). Layer: harness contract and run controls.** A missing or truncated final JSON is a formatting failure of the role that wrote it, not something the implementer can fix. **Fix:** `max_tokens_per_call` 2048 -> 4096 (output is billed as generated, so this is a ceiling, not a cost); when a role's final JSON block is missing or unparseable, the harness asks that same role once, with no tools, for only the JSON block (`format_repair` event, not after the iteration cap); a gate result with no verdict halts at once instead of looping back. **Check:** `test_cut_off_final_json_is_repaired_by_asking_the_same_role_once`, `test_repair_is_attempted_only_once`, `test_tester_with_no_results_halts_without_blaming_the_implementer`. **Result:** in E2E-07 the tester's reply fit within 4096 tokens and returned 29 structured results; the repair path was not needed, so it is unit-tested only.
+- **Missing key discovered only at the first call (PR #26 advisory review). Layer: harness pre-flight.** **Fix:** a live run with no `OPENROUTER_API_KEY` now stops before any model call with a clear message. **Check:** `test_live_run_without_a_key_fails_before_any_model_call`.
+
+### Notes
+
+- E2E-06 also passed its 150,000-token budget (160,243): budgets are checked before each call, so a run can overshoot by one call. Recorded as an open risk in ADR-009.
+- E2E-07 is the first run where the whole CLAUDE.md acceptance definition held: plan approved by a human, no unresolved reviewer issues, all tester results passing, ticket set to Done after human confirmation.
+
+## 2026-12-05: Tool-evolution drill, model swap to Haiku 5.5 (capstone step 7)
+
+- **Changed:** only the model (`ORCHESTRATOR_MODEL=anthropic/claude-haiku-5.5`); task, path, prompts, grants, gates and cap as E2E-07. Full write-up: `docs/tool-evolution-drill.md`.
+- **Result:** stopped after the tester failed its gate twice (11 failing requirements, then 7 after one loop-back); $0.0209 against $0.5936 for E2E-07 (28x cheaper); no over-reach, no denials.
+- **Layer:** model capability, not harness. The Haiku implementer deferred decisions the corpus leaves open instead of deciding them; the Haiku reviewer passed the work (1 section rejected); the deterministic test gate and the halt rule stopped the run.
+- **Decision:** keep Sonnet 4.6 as the default; next experiment is a mixed configuration (cheaper planner and project manager). Rule added: a model change is a governed change, adopted only after a live run on the reference task passes all gates, plus the holdout set.
+
+## 2026-12-05: Live holdout (capstone step 6), two runs
+
+- **Run 1** (7 tasks, Module 3 conditions): deterministic 86/98, rubric 26/32 on the two clean tasks, 2/7 tasks pass both layers, $2.68 + $0.17 judge. **Run 2** (HO-05, HO-07 after fixes): HO-05 halted and escalated after its second reviewer failed twice; HO-07 ran all five roles for the first time (crashed in Module 3) and stopped on the token budget during its loop-back. Full tables: `docs/holdout-results.md`.
+- **Harness bug found:** a role stopped mid-way by a budget lost its tool events, so HO-07's three audited writes were missing from the transcript (`audit_matches_writes`). Fixed: the stopped role's tool events are kept, plus a `role_stopped` event. Test: `test_role_stopped_mid_way_keeps_its_tool_events_so_audit_matches`. Run 2: HO-07 passes the check.
+- **Budget recalibrated from measurement:** `max_run_tokens` 150,000 -> 300,000 (five-role runs measured 143k-162k before stopping or finishing). Cost cap unchanged as the money control.
+- **Baseline correction:** Module 3's 83/84 counted `cost` as passing on every task while `token_cost` was 0. The 40,000-token threshold was never checked against a working meter; it is reported as failing now and listed as an open risk (ADR-005), not changed after seeing these results.
+
+**Correction (2026-12-05):** the E2E-01..05 entry above says the default cost cap in `eval/run_controls.py` stays $0.30. On branch `capstone/step-7-11` the default is $1.00 (`max_run_cost_usd`), in line with the measured five-role cost with a loop-back (E2E-06 $0.69, E2E-07 $0.59). Every recorded live run passed its cap explicitly (`-MaxCostUsd` or `MAX_RUN_COST_USD`), so no recorded result depends on the default.
+
+## 2026-12-06: Fresh-clone run path timed (capstone step 9)
+
+- **First attempt failed:** a clean clone and `docker build` on the author's laptop filled the disk (1.2 GB free left) because `sentence-transformers` pulled the CUDA build of PyTorch plus NVIDIA libraries, although the harness never uses a GPU. **Layer:** build environment. **Fix:** the `Dockerfile` installs the CPU-only PyTorch wheel before `requirements.txt`. Recovering the laptop took removing old Module 1-3 images, clearing the build cache and compacting Docker's WSL disk (72.3 GB file, 39.2 GB free afterwards); the steps are in `docs/runbook.md`.
+- **Second attempt (empty build cache):** clone to image built 14.1 minutes (image `Created` minus clone folder creation time); `pytest eval/ -q` 261 passed in 17.4 s; about 14.6 minutes for clone, build and tests. Wall clock including pauses between commands: 32 minutes. Recorded in `README.md`. The time is dominated by package downloads, so it varies with bandwidth; it fits the 15-minute target with little margin.

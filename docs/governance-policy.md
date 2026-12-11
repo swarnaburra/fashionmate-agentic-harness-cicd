@@ -2,7 +2,7 @@
 
 Version: v1.0.0  
 Last updated: 2026-11-09  
-Author: swarna  
+Author: Swarna Burra  
 Reviewed by: swarna (FashionMate agentic harness owner)
 
 ## Policy basis

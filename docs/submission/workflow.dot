@@ -1,0 +1,31 @@
+digraph G {
+  rankdir=TB; nodesep=0.35; ranksep=0.35;
+  node [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", fillcolor="#eef2f7", color="#4a5568"];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#4a5568"];
+  T  [label="Ticket task + role path\nscripts/run-live.ps1"];
+  PL [label="Planner\nread + retrieve only"];
+  HP [label="Human: plan_approval", shape=diamond, fillcolor="#fff4d6"];
+  IM [label="Implementer\nwrites one decision entry"];
+  RV [label="Reviewer"];
+  RG [label="Reviewer gate\nrejected sections <= 3?", shape=diamond, fillcolor="#e3f1e6"];
+  TS [label="Tester"];
+  TG [label="Tester gate\nall test_results pass?", shape=diamond, fillcolor="#e3f1e6"];
+  HT [label="Human: ticket_update", shape=diamond, fillcolor="#fff4d6"];
+  PM [label="Project manager\nsets ticket status"];
+  DONE [label="Run completed (exit 0)", fillcolor="#d7f0dc"];
+  STOP [label="Run stopped (exit 3)\nescalated_to_human: true", fillcolor="#f9dcdc"];
+  T -> PL -> HP;
+  HP -> IM [label="approved"];
+  HP -> STOP [label="rejected / changed"];
+  IM -> RV -> RG;
+  RG -> TS [label="pass"];
+  RG -> IM [label="fail, 1st time", style=dashed];
+  RG -> STOP [label="fail 2nd time"];
+  TS -> TG;
+  TG -> HT [label="pass"];
+  TG -> IM [label="fail, 1st time", style=dashed];
+  TG -> STOP [label="fail 2nd time\nor no verdict"];
+  HT -> PM [label="approved"];
+  HT -> STOP [label="rejected / changed"];
+  PM -> DONE;
+}

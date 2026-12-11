@@ -1,6 +1,6 @@
 # CI Agentic Step Design: FashionMate harness
 
-Author: swarna. Last updated: 2026-11-11.
+Author: Swarna Burra. Last updated: 2026-11-11.
 Pipeline: `.github/workflows/ci.yml` (GitHub Actions, `ubuntu-latest` runners, course container built from the repo at the tested commit).
 
 Rule used for every classification: deterministic checks may gate immediately; every new agentic (model-judged) step starts advisory and is promoted to gating only after its false-alarm rate has been measured over many runs.

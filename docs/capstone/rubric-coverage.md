@@ -1,6 +1,6 @@
 # Capstone Requirement Coverage (working tracker; becomes the rubric self-check)
 
-Author: swarna. Updated: 2026-12-03.
+Author: Swarna Burra. Updated: 2026-12-03.
 
 Every requirement written in the capstone assignment, mapped to where it is met. Status: **Done** (evidence exists and is linked), **Partial** (exists, needs work), **To do** (not started), with the step from `docs/capstone/00-scope-and-inventory.md` that closes it. When the Canvas grading rubric is added, each rubric criterion is mapped onto these rows.
 

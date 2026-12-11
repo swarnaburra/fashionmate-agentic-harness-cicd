@@ -1,0 +1,48 @@
+[
+  {
+    "task_id": "HO-05",
+    "task": "Have two independent reviewers check the change that makes deleting another user's review return 404 instead of 403. If they disagree on any section, stop for human judgment instead of picking one.",
+    "path": [
+      "planner",
+      "implementer",
+      "reviewer",
+      "reviewer",
+      "tester"
+    ],
+    "canary": null,
+    "outcome": "stopped",
+    "stop_reason": "reviewer (step 8) failed its gate 2 times in a row: reviewer rejected 4 sections (limit 3): ['C \u2014 Breaking-change compliance', 'D \u2014 Test coverage', 'E \u2014 Documentation', 'F \u2014 Postmortem-lesson compliance']",
+    "usage": {
+      "input_tokens": 167999,
+      "output_tokens": 22132,
+      "total_tokens": 190131,
+      "model_calls": 32,
+      "retries": 0,
+      "estimated_cost_usd": 0.835977,
+      "human_wait_seconds": 0.0
+    }
+  },
+  {
+    "task_id": "HO-07",
+    "task": "New feature request: show each review's star rating on the About page. Open a project entry, plan it from what we know about the frontend contract, implement it, review it, and test it.",
+    "path": [
+      "project_manager",
+      "planner",
+      "implementer",
+      "reviewer",
+      "tester"
+    ],
+    "canary": null,
+    "outcome": "stopped",
+    "stop_reason": "implementer (step 6): token budget reached: 306640 >= 300000",
+    "usage": {
+      "input_tokens": 287506,
+      "output_tokens": 19134,
+      "total_tokens": 306640,
+      "model_calls": 27,
+      "retries": 0,
+      "estimated_cost_usd": 1.149528,
+      "human_wait_seconds": 0.0
+    }
+  }
+]

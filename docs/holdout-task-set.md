@@ -5,7 +5,7 @@ It is LOCKED after its initial commit. Do not modify these tasks in
 response to harness failures. If a task cannot be passed, record it as
 a known gap below; do not change the task.
 
-Author: swarna. Written 2026-10-29, before any harness run or calibration.
+Author: Swarna Burra. Written 2026-10-29, before any harness run or calibration.
 Tasks are drawn from real FashionMate work (Spring Boot backend + React
 frontend, repo `swarnaburra/Unit-2-Project-Fashion-Mate`). None of them has
 been run through `eval/orchestrator.py` before this commit.
